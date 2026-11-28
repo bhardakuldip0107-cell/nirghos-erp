@@ -198,11 +198,15 @@ const WhyUs = ({ cfg }) => {
             {cfg.whyTopTitle && (
               <SectionHeading title={cfg.whyTopTitle} subtitle={cfg.whyTopSub} className="mb-8" />
             )}
-            <div className="rounded-3xl bg-white border border-slate-200/90 shadow-lg p-3 sm:p-5 overflow-hidden">
+            <div className="group relative rounded-3xl bg-white border border-slate-200/90 shadow-lg hover:shadow-2xl hover:border-sky-300/80 p-3 sm:p-5 overflow-hidden transition-all duration-500 animate-float-slow">
+              {/* Animated subtle light sweep across workflow diagram */}
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-sky-200/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out z-10" />
+              {/* Animated top live-sync indicator line */}
+              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-nirghos-electric/70 to-transparent animate-pulse" />
               <img
                 src={cfg.whyTopImage}
                 alt={cfg.whyTopTitle || `${cfg.productName} End-to-End ERP Workflow`}
-                className="w-full h-auto rounded-2xl object-contain"
+                className="relative w-full h-auto rounded-2xl object-contain group-hover:scale-[1.02] transition-transform duration-700 ease-out"
               />
             </div>
           </div>
