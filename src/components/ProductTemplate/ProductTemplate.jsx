@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowDown, Check, Minus, Plus, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import DynamicIcon from '../common/DynamicIcon';
+import ManufacturingWorkflow from '../ManufacturingWorkflow/ManufacturingWorkflow';
 import { SectionHeading, AiBanner, IntegrationsHub, CtaBanner } from '../../pages/Home/sections/VasySections';
 
 /*
@@ -193,18 +194,22 @@ const WhyUs = ({ cfg }) => {
   return (
     <section className="pt-16 pb-8 sm:pt-20 sm:pb-10 bg-white">
       <Container>
-        {cfg.whyTopImage && (
+        {(cfg.whyTopWorkflow || cfg.whyTopImage) && (
           <div className="mb-14 sm:mb-16">
             {cfg.whyTopTitle && (
               <SectionHeading title={cfg.whyTopTitle} subtitle={cfg.whyTopSub} className="mb-8" />
             )}
-            <div className="rounded-3xl bg-white border border-slate-200/90 shadow-lg p-3 sm:p-5 overflow-hidden">
-              <img
-                src={cfg.whyTopImage}
-                alt={cfg.whyTopTitle || `${cfg.productName} End-to-End ERP Workflow`}
-                className="w-full h-auto rounded-2xl object-contain"
-              />
-            </div>
+            {cfg.whyTopWorkflow ? (
+              <ManufacturingWorkflow />
+            ) : (
+              <div className="rounded-3xl bg-white border border-slate-200/90 shadow-lg p-3 sm:p-5 overflow-hidden">
+                <img
+                  src={cfg.whyTopImage}
+                  alt={cfg.whyTopTitle || `${cfg.productName} End-to-End ERP Workflow`}
+                  className="w-full h-auto rounded-2xl object-contain"
+                />
+              </div>
+            )}
           </div>
         )}
         <SectionHeading title={cfg.whyTitle} subtitle={cfg.whySub} />
