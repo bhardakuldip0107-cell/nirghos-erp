@@ -58,7 +58,7 @@ export const IndustryDetails = () => {
     kpis: (industry.stats || []).map((s) => [s.label, s.value, 'Industry benchmark']),
     problemsTitle: `Common challenges in ${industry.name} and how Nirghos solves them`,
     problems: (industry.keyFeatures || []).slice(0, 4).map((f, i) => [problemIcons[i], f.title, f.desc]),
-    whyTopWorkflow: slug === 'manufacturing',
+    whyTopImage: slug === 'manufacturing' ? '/industries/manufacturing-workflow.jpg' : null,
     whyTopTitle: slug === 'manufacturing' ? 'End-to-End Manufacturing & Fabrication ERP Workflow' : null,
     whyTopSub:
       slug === 'manufacturing'
