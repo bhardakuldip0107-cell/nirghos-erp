@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowDown, Check, Minus, Plus, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import DynamicIcon from '../common/DynamicIcon';
+import ManufacturingWorkflow from '../ManufacturingWorkflow/ManufacturingWorkflow';
 import { SectionHeading, AiBanner, IntegrationsHub, CtaBanner } from '../../pages/Home/sections/VasySections';
 
 /*
@@ -193,22 +194,22 @@ const WhyUs = ({ cfg }) => {
   return (
     <section className="pt-16 pb-8 sm:pt-20 sm:pb-10 bg-white">
       <Container>
-        {cfg.whyTopImage && (
+        {(cfg.whyTopWorkflow || cfg.whyTopImage) && (
           <div className="mb-14 sm:mb-16">
             {cfg.whyTopTitle && (
               <SectionHeading title={cfg.whyTopTitle} subtitle={cfg.whyTopSub} className="mb-8" />
             )}
-            <div className="group relative rounded-3xl bg-white border border-slate-200/90 shadow-lg hover:shadow-2xl hover:border-sky-300/80 p-3 sm:p-5 overflow-hidden transition-all duration-500 animate-float-slow">
-              {/* Animated subtle light sweep across workflow diagram */}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-sky-200/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out z-10" />
-              {/* Animated top live-sync indicator line */}
-              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-nirghos-electric/70 to-transparent animate-pulse" />
-              <img
-                src={cfg.whyTopImage}
-                alt={cfg.whyTopTitle || `${cfg.productName} End-to-End ERP Workflow`}
-                className="relative w-full h-auto rounded-2xl object-contain group-hover:scale-[1.02] transition-transform duration-700 ease-out"
-              />
-            </div>
+            {cfg.whyTopWorkflow ? (
+              <ManufacturingWorkflow />
+            ) : (
+              <div className="rounded-3xl bg-white border border-slate-200/90 shadow-lg p-3 sm:p-5 overflow-hidden">
+                <img
+                  src={cfg.whyTopImage}
+                  alt={cfg.whyTopTitle || `${cfg.productName} End-to-End ERP Workflow`}
+                  className="w-full h-auto rounded-2xl object-contain"
+                />
+              </div>
+            )}
           </div>
         )}
         <SectionHeading title={cfg.whyTitle} subtitle={cfg.whySub} />
