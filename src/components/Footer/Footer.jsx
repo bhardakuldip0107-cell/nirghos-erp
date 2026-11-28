@@ -23,15 +23,12 @@ export const Footer = () => {
           
           {/* Column 1: Brand Logo, Tagline, Socials (Span 4) */}
           <div className="lg:col-span-4 space-y-4">
-            <Link to="/" className="inline-flex items-center gap-2 group focus:outline-none">
+            <Link to="/" className="inline-flex items-center group focus:outline-none">
               <img 
                 src="/nirghos-logo-nav.png" 
                 alt="NIRGHOS ERP Official Logo" 
                 className="h-9 sm:h-10 w-auto object-contain drop-shadow-xs group-hover:scale-105 transition-transform" 
               />
-              <span className="text-nirghos-primary text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-sky-100 border border-sky-200 tracking-wider">
-                ERP
-              </span>
             </Link>
 
             <p className="text-xs sm:text-[13px] text-slate-500 leading-relaxed max-w-sm">

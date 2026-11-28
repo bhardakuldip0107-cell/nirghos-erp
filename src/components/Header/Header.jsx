@@ -222,15 +222,12 @@ export const Header = () => {
           <div className="flex items-center justify-between h-20">
             
             {/* Official Logo on Left */}
-            <Link to="/" className="flex items-center gap-2 group focus:outline-none shrink-0" title="Nirghos ERP Homepage">
+            <Link to="/" className="flex items-center group focus:outline-none shrink-0" title="Nirghos ERP Homepage">
               <img 
                 src="/nirghos-logo-nav.png" 
                 alt="NIRGHOS ERP Official Logo" 
                 className="h-9 sm:h-10 md:h-11 w-auto object-contain drop-shadow-xs group-hover:scale-105 transition-transform" 
               />
-              <span className="text-nirghos-primary text-[10px] sm:text-[11px] font-black uppercase px-1.5 py-0.5 rounded bg-sky-100 border border-sky-200 tracking-wider">
-                ERP
-              </span>
             </Link>
 
             {/* Center Nav Links */}
