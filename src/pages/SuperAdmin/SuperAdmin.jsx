@@ -1820,22 +1820,6 @@ export const SuperAdmin = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="text-slate-400 font-semibold block mb-1">Subdomain Workspace URL</label>
-                <div className="flex items-center">
-                  <input
-                    type="text"
-                    placeholder="radhe"
-                    value={newTenant.subdomain}
-                    onChange={(e) => setNewTenant({ ...newTenant, subdomain: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-l-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
-                  />
-                  <span className="bg-slate-850 border border-l-0 border-slate-800 rounded-r-xl px-3 py-2 text-slate-400 font-mono text-[11px]">
-                    .nirghoserp.com
-                  </span>
-                </div>
-              </div>
-
               <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
                 <button
                   type="button"
