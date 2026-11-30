@@ -1278,27 +1278,51 @@ const exploreCols = [
 ];
 
 export const ExploreNirghos = ({ onBook }) => (
-  <section className="pb-14 bg-white">
+  <section className="py-10 sm:py-14 bg-white">
     <Container>
-      <div className="rounded-[32px] bg-slate-100/80 p-6 sm:p-10">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="relative rounded-[32px] bg-gradient-to-br from-[#071328] via-[#0B1E3F] to-[#08336B] p-6 sm:p-10 lg:p-12 overflow-hidden shadow-[0_28px_60px_-20px_rgba(7,19,40,0.45)] border border-sky-900/50">
+        {/* Decorative ambient glow & subtle grid */}
+        <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-nirghos-electric/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-sky-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:24px_24px]" />
+
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 pb-8 border-b border-white/10">
           <div>
-            <h3 className="text-2xl sm:text-3xl font-semibold text-slate-800">Explore Nirghos</h3>
-            <p className="mt-1 text-slate-500">Solutions, industries, features and resources, all in one place.</p>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold uppercase tracking-wider text-sky-300 mb-3">
+              <Sparkles className="w-3 h-3" />
+              <span>Quick Navigation</span>
+            </span>
+            <h3 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Explore Nirghos</h3>
+            <p className="mt-1.5 text-sm sm:text-base text-slate-300">Solutions, industries, features and resources, all in one place.</p>
           </div>
-          <button type="button" onClick={onBook} className="inline-flex items-center gap-1.5 text-sm font-semibold text-nirghos-primary-hover hover:gap-2.5 transition-all">
-            Book a demo <ArrowRight className="w-4 h-4" />
+          <button
+            type="button"
+            onClick={onBook}
+            className="inline-flex items-center gap-2 rounded-full bg-white hover:bg-sky-50 text-nirghos-primary font-bold text-sm px-6 py-3 shadow-lg shadow-slate-950/25 hover:scale-[1.02] transition-all cursor-pointer"
+          >
+            <span>Book a Demo</span>
+            <ArrowRight className="w-4 h-4" />
           </button>
         </div>
-        <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-8">
+
+        <div className="relative z-10 mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {exploreCols.map((c) => (
-            <div key={c.title}>
-              <p className="font-mono text-[11px] tracking-[0.2em] text-slate-400 uppercase">{c.title}</p>
+            <div
+              key={c.title}
+              className="rounded-2xl bg-white/[0.06] hover:bg-white/[0.09] border border-white/10 backdrop-blur-xs p-5 transition-colors"
+            >
+              <p className="font-mono text-[11px] font-bold tracking-[0.18em] text-sky-300 uppercase pb-3 border-b border-white/10">
+                {c.title}
+              </p>
               <ul className="mt-4 space-y-2.5">
                 {c.links.map(([l, to]) => (
                   <li key={l}>
-                    <Link to={to} className="text-sm text-slate-600 hover:text-nirghos-primary transition">
-                      {l}
+                    <Link
+                      to={to}
+                      className="text-sm text-slate-200 hover:text-white inline-flex items-center gap-1.5 hover:translate-x-1 transition-all"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-sky-400/80 shrink-0" />
+                      <span>{l}</span>
                     </Link>
                   </li>
                 ))}
