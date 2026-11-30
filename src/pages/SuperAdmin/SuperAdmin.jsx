@@ -362,6 +362,7 @@ export const SuperAdmin = () => {
     description: ''
   });
   const [selectedLead, setSelectedLead] = useState(null);
+  const [onboardingLeadId, setOnboardingLeadId] = useState(null);
   const [isAddTenantModalOpen, setIsAddTenantModalOpen] = useState(false);
   const [notification, setNotification] = useState(null);
 
@@ -726,10 +727,8 @@ export const SuperAdmin = () => {
       subdomain: (lead.company || lead.name).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 15)
     });
 
-    // Mark lead as Converted in state & localStorage
-    const updated = leads.map(l => l.id === lead.id ? { ...l, status: 'Converted' } : l);
-    setLeads(updated);
-    saveStoredLeads(updated);
+    // Store lead id being onboarded (status will only change or remove once form is submitted)
+    setOnboardingLeadId(lead.id);
 
     setSelectedLead(null);
     setIsAddTenantModalOpen(true);
@@ -764,6 +763,15 @@ export const SuperAdmin = () => {
     const updated = [created, ...tenants];
     setTenants(updated);
     saveStoredTenants(updated);
+
+    // If this onboarding originated from a lead, remove that lead from Leads list
+    if (onboardingLeadId) {
+      const remainingLeads = leads.filter(l => l.id !== onboardingLeadId);
+      setLeads(remainingLeads);
+      saveStoredLeads(remainingLeads);
+      setOnboardingLeadId(null);
+    }
+
     setIsAddTenantModalOpen(false);
     setShowTenantPassword(false);
     setNewTenant({
@@ -2242,14 +2250,17 @@ export const SuperAdmin = () => {
               <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
                 <button
                   type="button"
-                  onClick={() => setIsAddTenantModalOpen(false)}
+                  onClick={() => {
+                    setIsAddTenantModalOpen(false);
+                    setOnboardingLeadId(null);
+                  }}
                   className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-850 text-slate-400 text-xs font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold hover:opacity-95 shadow-md shadow-sky-600/20"
+                  className="px-5 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold hover:opacity-95 shadow-md shadow-sky-600/20 cursor-pointer"
                 >
                   Create Client Workspace
                 </button>
