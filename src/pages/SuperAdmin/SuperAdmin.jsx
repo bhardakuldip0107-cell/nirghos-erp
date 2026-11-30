@@ -1707,7 +1707,10 @@ export const SuperAdmin = () => {
               </button>
             </div>
 
-            <form onSubmit={handleCreateTenant} className="space-y-3.5 text-xs">
+            <form onSubmit={handleCreateTenant} autoComplete="off" className="space-y-3.5 text-xs">
+              {/* Dummy hidden inputs to prevent aggressive browser autofill */}
+              <input type="text" style={{ display: 'none' }} />
+              <input type="password" style={{ display: 'none' }} />
               <div>
                 <label className="text-slate-400 font-semibold block mb-1">Company / Business Name *</label>
                 <input
@@ -1786,6 +1789,9 @@ export const SuperAdmin = () => {
                     <label className="text-slate-400 font-semibold block mb-1">Login Email *</label>
                     <input
                       type="email"
+                      name="tenant_login_email_new"
+                      id="tenant_login_email_new"
+                      autoComplete="new-password"
                       required
                       placeholder="Enter login email"
                       value={newTenant.loginEmail}
@@ -1798,6 +1804,9 @@ export const SuperAdmin = () => {
                     <div className="relative">
                       <input
                         type={showTenantPassword ? 'text' : 'password'}
+                        name="tenant_login_pwd_new"
+                        id="tenant_login_pwd_new"
+                        autoComplete="new-password"
                         required
                         placeholder="Enter password"
                         value={newTenant.password}
