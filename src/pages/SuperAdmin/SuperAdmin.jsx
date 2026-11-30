@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getTeamMembers, saveTeamMembers } from '../../data/teamData';
 import { getStoredLeads, saveStoredLeads } from '../../data/leadsData';
+import { getStoredTickets, saveStoredTickets, addNewTicket } from '../../data/ticketsData';
 import {
   LayoutDashboard,
   Users,
@@ -346,21 +347,40 @@ export const SuperAdmin = () => {
   const [leads, setLeads] = useState(() => getStoredLeads(initialLeads));
   const [tenants, setTenants] = useState(initialTenants);
   const [subscriptions, setSubscriptions] = useState(initialSubscriptions);
+  const [tickets, setTickets] = useState(() => getStoredTickets());
+  const [selectedTicket, setSelectedTicket] = useState(null);
+  const [replyText, setReplyText] = useState('');
+  const [isNewTicketModalOpen, setIsNewTicketModalOpen] = useState(false);
+  const [newTicketForm, setNewTicketForm] = useState({
+    tenant: '',
+    user: '',
+    phone: '',
+    subject: '',
+    priority: 'High',
+    assignedTo: 'Kuldip (Lead Support)',
+    description: ''
+  });
   const [selectedLead, setSelectedLead] = useState(null);
   const [isAddTenantModalOpen, setIsAddTenantModalOpen] = useState(false);
   const [notification, setNotification] = useState(null);
 
-  // Sync leads live if new demo or contact inquiry arrives from landing page
+  // Sync leads & tickets live across tabs or events
   useEffect(() => {
     const handleLeadsUpdated = () => {
       setLeads(getStoredLeads(initialLeads));
     };
-    // Also check on mount and storage event for multi-tab sync
+    const handleTicketsUpdated = () => {
+      setTickets(getStoredTickets());
+    };
     window.addEventListener('nirghos_leads_updated', handleLeadsUpdated);
-    window.addEventListener('storage', handleLeadsUpdated);
+    window.addEventListener('nirghos_tickets_updated', handleTicketsUpdated);
+    window.addEventListener('storage', () => {
+      handleLeadsUpdated();
+      handleTicketsUpdated();
+    });
     return () => {
       window.removeEventListener('nirghos_leads_updated', handleLeadsUpdated);
-      window.removeEventListener('storage', handleLeadsUpdated);
+      window.removeEventListener('nirghos_tickets_updated', handleTicketsUpdated);
     };
   }, []);
 
@@ -708,16 +728,101 @@ export const SuperAdmin = () => {
     showNotification(`New client company "${created.name}" registered successfully!`);
   };
 
-  // Update lead status
-  const handleUpdateLeadStatus = (id, newStatus) => {
-    const updated = leads.map(l => l.id === id ? { ...l, status: newStatus } : l);
-    setLeads(updated);
-    saveStoredLeads(updated);
-    if (selectedLead && selectedLead.id === id) {
-      setSelectedLead({ ...selectedLead, status: newStatus });
+  // Update ticket status
+  const handleUpdateTicketStatus = (id, newStatus) => {
+    const updated = tickets.map(t => t.id === id ? { ...t, status: newStatus } : t);
+    setTickets(updated);
+    saveStoredTickets(updated);
+    if (selectedTicket && selectedTicket.id === id) {
+      setSelectedTicket({ ...selectedTicket, status: newStatus });
     }
-    showNotification(`Lead status updated to ${newStatus}`);
+    showNotification(`Ticket ${id} marked as ${newStatus}`);
   };
+
+  // Assign ticket to engineer
+  const handleAssignTicket = (id, engineer) => {
+    const updated = tickets.map(t => t.id === id ? { ...t, assignedTo: engineer } : t);
+    setTickets(updated);
+    saveStoredTickets(updated);
+    if (selectedTicket && selectedTicket.id === id) {
+      setSelectedTicket({ ...selectedTicket, assignedTo: engineer });
+    }
+    showNotification(`Ticket assigned to ${engineer}`);
+  };
+
+  // Send reply in ticket modal
+  const handleSendTicketReply = (e) => {
+    e.preventDefault();
+    if (!replyText.trim() || !selectedTicket) return;
+
+    const today = new Date();
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const timeStr = today.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const dateStr = `${today.getDate()} ${months[today.getMonth()]} ${today.getFullYear()}, ${timeStr}`;
+
+    const newReply = {
+      sender: 'Kuldip Bharda (Super Admin)',
+      text: replyText.trim(),
+      time: dateStr
+    };
+
+    const updated = tickets.map(t => {
+      if (t.id === selectedTicket.id) {
+        return {
+          ...t,
+          status: t.status === 'Open' ? 'In Progress' : t.status,
+          replies: [...(t.replies || []), newReply]
+        };
+      }
+      return t;
+    });
+
+    setTickets(updated);
+    saveStoredTickets(updated);
+    setSelectedTicket({
+      ...selectedTicket,
+      status: selectedTicket.status === 'Open' ? 'In Progress' : selectedTicket.status,
+      replies: [...(selectedTicket.replies || []), newReply]
+    });
+    setReplyText('');
+    showNotification('Reply sent to client successfully!');
+  };
+
+  // Create new ticket manual
+  const handleCreateNewTicket = (e) => {
+    e.preventDefault();
+    if (!newTicketForm.tenant || !newTicketForm.subject) return;
+
+    const created = addNewTicket(newTicketForm);
+    if (created) {
+      setTickets(getStoredTickets());
+      setIsNewTicketModalOpen(false);
+      setNewTicketForm({
+        tenant: '',
+        user: '',
+        phone: '',
+        subject: '',
+        priority: 'High',
+        assignedTo: 'Kuldip (Lead Support)',
+        description: ''
+      });
+      showNotification(`Support ticket #${created.id} created successfully!`);
+    }
+  };
+
+  // Filtered tickets
+  const filteredTickets = useMemo(() => {
+    if (!searchTerm) return tickets;
+    const q = searchTerm.toLowerCase();
+    return tickets.filter(t =>
+      t.id.toLowerCase().includes(q) ||
+      t.tenant.toLowerCase().includes(q) ||
+      t.user.toLowerCase().includes(q) ||
+      t.subject.toLowerCase().includes(q) ||
+      t.status.toLowerCase().includes(q) ||
+      t.priority.toLowerCase().includes(q)
+    );
+  }, [tickets, searchTerm]);
 
   // Filtered lists
   const filteredLeads = useMemo(() => {
@@ -804,7 +909,7 @@ export const SuperAdmin = () => {
             { id: 'leads', label: 'Leads & Inquiries', icon: Users, badge: leads.filter(l => l.status === 'New').length },
             { id: 'tenants', label: 'Client Companies', icon: Building2, badge: tenants.length },
             { id: 'subscriptions', label: 'Billing & Plans', icon: CreditCard, badge: null },
-            { id: 'tickets', label: 'Support Tickets', icon: LifeBuoy, badge: initialTickets.filter(t => t.status === 'Open').length },
+            { id: 'tickets', label: 'Support Tickets', icon: LifeBuoy, badge: tickets.filter(t => t.status === 'Open').length },
             { id: 'staff', label: 'Staff & Team', icon: Users, badge: teamMembers.length },
             { id: 'settings', label: 'System Settings', icon: Settings, badge: null }
           ].map(item => {
@@ -968,7 +1073,7 @@ export const SuperAdmin = () => {
                       <LifeBuoy className="w-4 h-4" />
                     </div>
                   </div>
-                  <p className="text-2xl font-black text-white mt-3 tracking-tight">{initialStats.pendingTickets} Open</p>
+                  <p className="text-2xl font-black text-white mt-3 tracking-tight">{tickets.filter(t => t.status !== 'Resolved').length} Open</p>
                   <p className="text-[11px] font-semibold text-slate-400 mt-1 flex items-center gap-1">
                     Resolution SLA: <span className="text-emerald-400 font-bold">{initialStats.ticketResolutionRate}</span>
                   </p>
@@ -1488,45 +1593,105 @@ export const SuperAdmin = () => {
           {activeTab === 'tickets' && (
             <div className="space-y-6">
               
-              <div>
-                <h2 className="text-lg font-bold text-white">Client Support Tickets Desk</h2>
-                <p className="text-xs text-slate-400">Technical help desk and query resolution SLA monitor</p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-bold text-white">Client Support Tickets Desk</h2>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-400/20">
+                      {tickets.filter(t => t.status === 'Open').length} Open Tickets
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-0.5">Technical help desk, client bug reports, and query resolution SLA monitor</p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsNewTicketModalOpen(true)}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold shadow-lg shadow-sky-600/20 hover:opacity-95 transition cursor-pointer self-start sm:self-auto"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Create Manual Ticket</span>
+                </button>
               </div>
 
+              {/* Tickets List */}
               <div className="rounded-2xl bg-slate-950 border border-slate-800/80 shadow-md divide-y divide-slate-800/80">
-                {initialTickets.map(t => (
-                  <div key={t.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-900/30 transition">
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-sky-400">{t.id}</span>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(t.priority)}`}>
-                          {t.priority} Priority
-                        </span>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(t.status)}`}>
-                          {t.status}
-                        </span>
-                      </div>
-                      <h4 className="font-bold text-sm text-white">{t.subject}</h4>
-                      <p className="text-xs text-slate-400">
-                        From: <strong className="text-slate-300">{t.tenant}</strong> ({t.user}) · Logged at: {t.date}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="text-right hidden sm:block">
-                        <span className="text-[10px] text-slate-500 block">Assigned Engineer</span>
-                        <span className="text-xs font-semibold text-slate-300">{t.assignedTo}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => showNotification(`Ticket ${t.id} response drawer opened`)}
-                        className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition cursor-pointer"
-                      >
-                        Reply & Resolve
-                      </button>
-                    </div>
+                {filteredTickets.length === 0 ? (
+                  <div className="p-12 text-center text-slate-500 text-xs">
+                    No support tickets found matching your search.
                   </div>
-                ))}
+                ) : (
+                  filteredTickets.map(t => (
+                    <div key={t.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-900/30 transition">
+                      <div className="space-y-2 flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-xs font-bold text-sky-400">{t.id}</span>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(t.priority)}`}>
+                            {t.priority} Priority
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(t.status)}`}>
+                            {t.status}
+                          </span>
+                          <span className="text-[11px] text-slate-500 font-mono">Logged: {t.date}</span>
+                        </div>
+
+                        <h4 className="font-bold text-sm text-white hover:text-sky-300 transition cursor-pointer" onClick={() => setSelectedTicket(t)}>
+                          {t.subject}
+                        </h4>
+
+                        <p className="text-xs text-slate-400">
+                          Company: <strong className="text-slate-200">{t.tenant}</strong> · Contact: <span className="text-slate-300">{t.user}</span> ({t.phone})
+                        </p>
+
+                        {t.description && (
+                          <p className="text-xs text-slate-400 line-clamp-1 bg-slate-900/40 p-1.5 rounded-lg border border-slate-800/50">
+                            {t.description}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0">
+                        <div className="text-right hidden md:block">
+                          <span className="text-[10px] text-slate-500 block">Assigned Engineer</span>
+                          <span className="text-xs font-semibold text-slate-300">{t.assignedTo}</span>
+                        </div>
+
+                        {/* Quick Status Toggle */}
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedTicket(t)}
+                            className="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-400 hover:text-white text-xs font-semibold transition flex items-center gap-1 cursor-pointer"
+                          >
+                            <MessageSquare className="w-3.5 h-3.5" />
+                            <span>Reply & View ({t.replies ? t.replies.length : 1})</span>
+                          </button>
+
+                          {t.status !== 'Resolved' ? (
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateTicketStatus(t.id, 'Resolved')}
+                              className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-400 hover:text-white text-xs font-semibold transition flex items-center gap-1 cursor-pointer"
+                              title="Mark as Resolved"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline">Resolve</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateTicketStatus(t.id, 'In Progress')}
+                              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
+                              title="Re-open Ticket"
+                            >
+                              <span>Re-open</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
 
             </div>
@@ -2393,6 +2558,279 @@ export const SuperAdmin = () => {
                   <span>Confirm & Renew Plan</span>
                 </button>
               </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* =================================================================== */}
+      {/* MODAL: TICKET DETAIL & REPLY CONSOLE                                */}
+      {/* =================================================================== */}
+      {selectedTicket && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-950 border border-slate-800 rounded-3xl max-w-2xl w-full p-6 shadow-2xl relative space-y-4 max-h-[90vh] flex flex-col">
+            
+            {/* Header */}
+            <div className="flex items-start justify-between pb-3 border-b border-slate-800 shrink-0">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-xs font-bold text-sky-400">{selectedTicket.id}</span>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(selectedTicket.priority)}`}>
+                    {selectedTicket.priority} Priority
+                  </span>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(selectedTicket.status)}`}>
+                    {selectedTicket.status}
+                  </span>
+                </div>
+                <h3 className="font-bold text-base text-white">{selectedTicket.subject}</h3>
+                <p className="text-xs text-slate-400">
+                  Client: <strong className="text-slate-200">{selectedTicket.tenant}</strong> ({selectedTicket.user}) · {selectedTicket.phone}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedTicket(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Quick Status and Assign Bar */}
+            <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
+              <div className="flex items-center gap-2">
+                <span className="text-slate-400">Change Status:</span>
+                {['Open', 'In Progress', 'Resolved'].map(st => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => handleUpdateTicketStatus(selectedTicket.id, st)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                      selectedTicket.status === st
+                        ? 'bg-sky-500 text-white shadow-sm'
+                        : 'bg-slate-800 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-slate-400">Assign To:</span>
+                <select
+                  value={selectedTicket.assignedTo || 'Kuldip (Lead Support)'}
+                  onChange={(e) => handleAssignTicket(selectedTicket.id, e.target.value)}
+                  className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-slate-200 text-xs focus:outline-none focus:border-sky-500"
+                >
+                  <option value="Kuldip (Lead Support)">Kuldip (Lead Support)</option>
+                  <option value="Nirav (Support)">Nirav (Support)</option>
+                  <option value="Tech Team">Tech Team</option>
+                  <option value="Billing Desk">Billing Desk</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Issue Description & Conversation Thread */}
+            <div className="space-y-3 overflow-y-auto flex-1 pr-1">
+              <div className="p-3.5 rounded-xl bg-slate-900/40 border border-slate-800 text-xs space-y-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Initial Issue Report</span>
+                <p className="text-slate-300 leading-relaxed">{selectedTicket.description}</p>
+              </div>
+
+              {/* Conversation Replies Thread */}
+              <div className="space-y-2 pt-2">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Communication History</span>
+                {selectedTicket.replies && selectedTicket.replies.map((r, i) => {
+                  const isClient = r.sender.includes('(Client)');
+                  return (
+                    <div
+                      key={i}
+                      className={`p-3 rounded-xl border text-xs space-y-1 ${
+                        isClient
+                          ? 'bg-slate-900/60 border-slate-800 text-slate-300'
+                          : 'bg-sky-950/30 border-sky-800/40 text-sky-100 ml-4'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-[11px]">
+                        <strong className={isClient ? 'text-amber-400' : 'text-sky-400'}>{r.sender}</strong>
+                        <span className="text-slate-500 font-mono text-[10px]">{r.time}</span>
+                      </div>
+                      <p className="leading-relaxed">{r.text}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Reply Input Box */}
+            <form onSubmit={handleSendTicketReply} className="pt-3 border-t border-slate-800 shrink-0 space-y-2">
+              <div className="flex gap-2">
+                <textarea
+                  rows={2}
+                  required
+                  placeholder="Type official reply or resolution message for client..."
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-sky-500 leading-relaxed"
+                />
+                <button
+                  type="submit"
+                  className="px-4 rounded-xl bg-nirghos-gradient text-white text-xs font-bold hover:opacity-95 shadow-md shadow-sky-600/20 shrink-0 flex items-center justify-center gap-1.5"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Send Reply</span>
+                </button>
+              </div>
+            </form>
+
+          </div>
+        </div>
+      )}
+
+      {/* =================================================================== */}
+      {/* MODAL: CREATE MANUAL SUPPORT TICKET                                 */}
+      {/* =================================================================== */}
+      {isNewTicketModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-950 border border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl relative space-y-4">
+            
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center">
+                  <LifeBuoy className="w-5 h-5 text-sky-400" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-base text-white">Create Client Support Ticket</h3>
+                  <p className="text-xs text-slate-400">Log customer complaint or technical issue manually</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsNewTicketModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateNewTicket} className="space-y-3.5 text-xs">
+              
+              <div>
+                <label className="text-slate-400 font-semibold block mb-1">Client Company / Workspace *</label>
+                <select
+                  required
+                  value={newTicketForm.tenant}
+                  onChange={(e) => {
+                    const matched = tenants.find(t => t.name === e.target.value);
+                    setNewTicketForm({
+                      ...newTicketForm,
+                      tenant: e.target.value,
+                      user: matched ? matched.owner : newTicketForm.user,
+                      phone: matched ? matched.phone : newTicketForm.phone
+                    });
+                  }}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
+                >
+                  <option value="">Select Registered Company</option>
+                  {tenants.map(t => (
+                    <option key={t.id} value={t.name}>{t.name} ({t.id})</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Contact Person Name</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Ramesh Patel"
+                    value={newTicketForm.user}
+                    onChange={(e) => setNewTicketForm({ ...newTicketForm, user: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Mobile Number</label>
+                  <input
+                    type="text"
+                    placeholder="+91 98000 00000"
+                    value={newTicketForm.phone}
+                    onChange={(e) => setNewTicketForm({ ...newTicketForm, phone: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Priority Level</label>
+                  <select
+                    value={newTicketForm.priority}
+                    onChange={(e) => setNewTicketForm({ ...newTicketForm, priority: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
+                  >
+                    <option value="High">High (Immediate SLA)</option>
+                    <option value="Medium">Medium (Standard)</option>
+                    <option value="Low">Low (General Query)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Assign to Staff</label>
+                  <select
+                    value={newTicketForm.assignedTo}
+                    onChange={(e) => setNewTicketForm({ ...newTicketForm, assignedTo: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
+                  >
+                    <option value="Kuldip (Lead Support)">Kuldip (Lead Support)</option>
+                    <option value="Nirav (Support)">Nirav (Support)</option>
+                    <option value="Tech Team">Tech Team</option>
+                    <option value="Billing Desk">Billing Desk</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-slate-400 font-semibold block mb-1">Issue Subject *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Barcode thermal printer font alignment issue"
+                  value={newTicketForm.subject}
+                  onChange={(e) => setNewTicketForm({ ...newTicketForm, subject: e.target.value })}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-slate-400 font-semibold block mb-1">Detailed Description *</label>
+                <textarea
+                  rows={3}
+                  required
+                  placeholder="Describe error code, steps to reproduce, or client issue..."
+                  value={newTicketForm.description}
+                  onChange={(e) => setNewTicketForm({ ...newTicketForm, description: e.target.value })}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 leading-relaxed"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsNewTicketModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-850 text-slate-400 text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold hover:opacity-95 shadow-md shadow-sky-600/20"
+                >
+                  Create Ticket
+                </button>
+              </div>
+
             </form>
           </div>
         </div>
