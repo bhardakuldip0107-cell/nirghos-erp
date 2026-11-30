@@ -355,8 +355,13 @@ export const SuperAdmin = () => {
     const handleLeadsUpdated = () => {
       setLeads(getStoredLeads(initialLeads));
     };
+    // Also check on mount and storage event for multi-tab sync
     window.addEventListener('nirghos_leads_updated', handleLeadsUpdated);
-    return () => window.removeEventListener('nirghos_leads_updated', handleLeadsUpdated);
+    window.addEventListener('storage', handleLeadsUpdated);
+    return () => {
+      window.removeEventListener('nirghos_leads_updated', handleLeadsUpdated);
+      window.removeEventListener('storage', handleLeadsUpdated);
+    };
   }, []);
 
   // Renewal Modal State
