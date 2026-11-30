@@ -349,7 +349,7 @@ export const SuperAdmin = () => {
   const [notification, setNotification] = useState(null);
 
   // New Tenant Form State
-  const [newTenant, setNewTenant] = useState({
+  const [newTenant, setNewTenant] = useState(() => ({
     name: '',
     owner: '',
     phone: '',
@@ -357,9 +357,9 @@ export const SuperAdmin = () => {
     loginEmail: '',
     password: '',
     industry: 'Retail & Supermarket',
-    plan: 'Growth (₹2,499/mo)',
+    plan: 'Growth Plan (₹2,499 / mo)',
     subdomain: ''
-  });
+  }));
   const [showTenantPassword, setShowTenantPassword] = useState(false);
 
   // Unified Staff & Team State (All members, synchronized with /team landing page)
@@ -462,8 +462,15 @@ export const SuperAdmin = () => {
     }
   };
 
-  // Plans Management State & Handlers
-  const [plans, setPlans] = useState(initialPlans);
+  // Plans Management State & Handlers (Stored in localStorage for persistence)
+  const [plans, setPlans] = useState(() => {
+    try {
+      const saved = localStorage.getItem('nirghos_plans_data');
+      return saved ? JSON.parse(saved) : initialPlans;
+    } catch {
+      return initialPlans;
+    }
+  });
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState(null);
   const [planForm, setPlanForm] = useState({
@@ -500,14 +507,18 @@ export const SuperAdmin = () => {
     if (!planForm.name.trim() || !planForm.price.trim()) return;
 
     if (editingPlan) {
-      setPlans(plans.map(p => p.id === editingPlan.id ? { ...p, ...planForm } : p));
+      const updated = plans.map(p => p.id === editingPlan.id ? { ...p, ...planForm } : p);
+      setPlans(updated);
+      try { localStorage.setItem('nirghos_plans_data', JSON.stringify(updated)); } catch {}
       showNotification(`Subscription plan "${planForm.name}" updated successfully!`);
     } else {
       const newPlan = {
         id: `PLN-${String(plans.length + 1).padStart(2, '0')}`,
         ...planForm
       };
-      setPlans([...plans, newPlan]);
+      const updated = [...plans, newPlan];
+      setPlans(updated);
+      try { localStorage.setItem('nirghos_plans_data', JSON.stringify(updated)); } catch {}
       showNotification(`Subscription plan "${planForm.name}" created successfully!`);
     }
     setIsPlanModalOpen(false);
@@ -515,7 +526,9 @@ export const SuperAdmin = () => {
 
   const handleDeletePlan = (id, name) => {
     if (window.confirm(`Are you sure you want to delete ${name}?`)) {
-      setPlans(plans.filter(p => p.id !== id));
+      const updated = plans.filter(p => p.id !== id);
+      setPlans(updated);
+      try { localStorage.setItem('nirghos_plans_data', JSON.stringify(updated)); } catch {}
       showNotification(`Subscription plan "${name}" deleted.`);
     }
   };
@@ -597,7 +610,7 @@ export const SuperAdmin = () => {
       loginEmail: '',
       password: '',
       industry: 'Retail & Supermarket',
-      plan: 'Growth (₹2,499/mo)',
+      plan: plans.length > 0 ? `${plans[0].name} (${plans[0].price})` : 'Growth Plan (₹2,499 / mo)',
       subdomain: ''
     });
     showNotification(`New client company "${created.name}" registered successfully!`);
@@ -1776,9 +1789,14 @@ export const SuperAdmin = () => {
                     onChange={(e) => setNewTenant({ ...newTenant, plan: e.target.value })}
                     className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
                   >
-                    <option value="Starter (₹999/mo)">Starter (₹999/mo)</option>
-                    <option value="Growth (₹2,499/mo)">Growth (₹2,499/mo)</option>
-                    <option value="Enterprise (₹5,999/mo)">Enterprise (₹5,999/mo)</option>
+                    {plans.map(p => {
+                      const optLabel = `${p.name} (${p.price})`;
+                      return (
+                        <option key={p.id || p.name} value={optLabel}>
+                          {optLabel}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
               </div>
