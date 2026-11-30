@@ -18,6 +18,7 @@ import Pricing from '../pages/Pricing/Pricing';
 import Login from '../pages/Login/Login';
 import Register from '../pages/Register/Register';
 import Dashboard from '../pages/Dashboard/Dashboard';
+import SuperAdmin from '../pages/SuperAdmin/SuperAdmin';
 
 export const AppRoutes = () => {
   return (
@@ -44,6 +45,9 @@ export const AppRoutes = () => {
 
       {/* Dedicated Workspace Dashboard (Custom DashboardLayout inside) */}
       <Route path="/dashboard" element={<Dashboard />} />
+
+      {/* Super Admin Control Panel */}
+      <Route path="/super-admin" element={<SuperAdmin />} />
 
       {/* 404 Catch-All */}
       <Route path="*" element={<Navigate to="/" replace />} />
