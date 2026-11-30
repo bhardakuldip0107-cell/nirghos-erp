@@ -289,6 +289,12 @@ const initialSubscriptions = [
   }
 ];
 
+const initialPlans = [
+  { id: 'PLN-01', name: 'Starter Plan', price: '₹999 / mo', desc: '1-3 Users, Single Store POS, Barcode Printing', clients: '42 Companies' },
+  { id: 'PLN-02', name: 'Growth Plan', price: '₹2,499 / mo', desc: 'Up to 15 Users, Multi-Branch & GST E-Way Bill', clients: '78 Companies' },
+  { id: 'PLN-03', name: 'Enterprise Plan', price: '₹5,999 / mo', desc: 'Unlimited Users, Dedicated Cloud Workspace, API & 24/7 SLA', clients: '22 Companies' }
+];
+
 const initialTickets = [
   {
     id: 'TCK-401',
@@ -450,6 +456,64 @@ export const SuperAdmin = () => {
       setTeamMembers(updatedList);
       saveTeamMembers(updatedList);
       showNotification(`Staff member "${name}" removed successfully.`);
+    }
+  };
+
+  // Plans Management State & Handlers
+  const [plans, setPlans] = useState(initialPlans);
+  const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
+  const [editingPlan, setEditingPlan] = useState(null);
+  const [planForm, setPlanForm] = useState({
+    name: '',
+    price: '',
+    desc: '',
+    clients: '0 Companies'
+  });
+
+  const handleOpenAddPlan = () => {
+    setEditingPlan(null);
+    setPlanForm({
+      name: '',
+      price: '',
+      desc: '',
+      clients: '0 Companies'
+    });
+    setIsPlanModalOpen(true);
+  };
+
+  const handleOpenEditPlan = (plan) => {
+    setEditingPlan(plan);
+    setPlanForm({
+      name: plan.name,
+      price: plan.price,
+      desc: plan.desc,
+      clients: plan.clients || '0 Companies'
+    });
+    setIsPlanModalOpen(true);
+  };
+
+  const handleSavePlan = (e) => {
+    e.preventDefault();
+    if (!planForm.name.trim() || !planForm.price.trim()) return;
+
+    if (editingPlan) {
+      setPlans(plans.map(p => p.id === editingPlan.id ? { ...p, ...planForm } : p));
+      showNotification(`Subscription plan "${planForm.name}" updated successfully!`);
+    } else {
+      const newPlan = {
+        id: `PLN-${String(plans.length + 1).padStart(2, '0')}`,
+        ...planForm
+      };
+      setPlans([...plans, newPlan]);
+      showNotification(`Subscription plan "${planForm.name}" created successfully!`);
+    }
+    setIsPlanModalOpen(false);
+  };
+
+  const handleDeletePlan = (id, name) => {
+    if (window.confirm(`Are you sure you want to delete ${name}?`)) {
+      setPlans(plans.filter(p => p.id !== id));
+      showNotification(`Subscription plan "${name}" deleted.`);
     }
   };
 
@@ -1170,25 +1234,57 @@ export const SuperAdmin = () => {
           {activeTab === 'subscriptions' && (
             <div className="space-y-6">
               
-              <div>
-                <h2 className="text-lg font-bold text-white">Subscriptions & Payment Gateway Logs</h2>
-                <p className="text-xs text-slate-400">Track recurring revenue, invoices, and Razorpay transaction reconciliations</p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-bold text-white">Subscriptions & Plans Management</h2>
+                  <p className="text-xs text-slate-400">Configure pricing tiers, active subscribers, and Razorpay gateway transactions</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleOpenAddPlan}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold shadow-lg shadow-sky-600/20 hover:opacity-95 transition cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" /> Add New Plan
+                </button>
               </div>
 
-              {/* Active Plan Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {[
-                  { name: 'Starter Plan', price: '₹999 / mo', desc: '1-3 Users, Single Store POS', clients: '42 Companies' },
-                  { name: 'Growth Plan', price: '₹2,499 / mo', desc: 'Up to 15 Users, Multi-Branch & GST', clients: '78 Companies' },
-                  { name: 'Enterprise Plan', price: '₹5,999 / mo', desc: 'Unlimited Users, Dedicated Cloud, API', clients: '22 Companies' }
-                ].map(p => (
-                  <div key={p.name} className="p-5 rounded-2xl bg-slate-950 border border-slate-800/80 shadow-md">
-                    <span className="text-xs font-bold text-sky-400 uppercase tracking-wider">{p.name}</span>
-                    <p className="text-2xl font-black text-white mt-1">{p.price}</p>
-                    <p className="text-xs text-slate-400 mt-1">{p.desc}</p>
-                    <div className="mt-4 pt-3 border-t border-slate-900 flex justify-between text-xs">
-                      <span className="text-slate-500">Active Tenants:</span>
-                      <strong className="text-emerald-400 font-bold">{p.clients}</strong>
+              {/* Active Plan Cards with Edit & Delete */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {plans.map(p => (
+                  <div key={p.id || p.name} className="p-5 rounded-2xl bg-slate-950 border border-slate-800/80 shadow-md flex flex-col justify-between space-y-4 hover:border-slate-700 transition">
+                    <div>
+                      <div className="flex items-start justify-between">
+                        <span className="text-xs font-bold text-sky-400 uppercase tracking-wider">{p.name}</span>
+                        <span className="text-[10px] font-mono text-slate-500">{p.id}</span>
+                      </div>
+                      <p className="text-2xl font-black text-white mt-1.5 tracking-tight">{p.price}</p>
+                      <p className="text-xs text-slate-400 mt-2 leading-relaxed">{p.desc}</p>
+                      
+                      <div className="mt-4 pt-3 border-t border-slate-900 flex justify-between text-xs">
+                        <span className="text-slate-500">Active Tenants:</span>
+                        <strong className="text-emerald-400 font-bold">{p.clients}</strong>
+                      </div>
+                    </div>
+
+                    {/* Actions: Edit & Delete */}
+                    <div className="pt-3 border-t border-slate-900 flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditPlan(p)}
+                        className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-800 transition flex items-center gap-1 cursor-pointer"
+                      >
+                        <Edit className="w-3 h-3 text-sky-400" />
+                        <span>Edit Plan</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePlan(p.id, p.name)}
+                        className="text-xs font-semibold px-2.5 py-1.5 rounded-lg text-red-400 hover:bg-red-950/40 hover:text-red-300 transition flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Delete</span>
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -1876,6 +1972,99 @@ export const SuperAdmin = () => {
                   className="px-5 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold hover:opacity-95 shadow-md shadow-sky-600/20"
                 >
                   {editingMember ? 'Update Member Profile' : 'Save Member'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------------ */}
+      {/* MODAL: ADD / EDIT SUBSCRIPTION PLAN                                */}
+      {/* ------------------------------------------------------------------ */}
+      {isPlanModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-950 border border-slate-800 rounded-3xl w-full max-w-lg p-6 space-y-5 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-white">
+                  {editingPlan ? 'Edit Subscription Plan' : 'Create New Subscription Plan'}
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Configure pricing tier details and features for Nirghos ERP clients
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPlanModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePlan} className="space-y-4 text-xs">
+              <div>
+                <label className="text-slate-400 font-semibold block mb-1">Plan Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Growth Plan"
+                  value={planForm.name}
+                  onChange={(e) => setPlanForm({ ...planForm, name: e.target.value })}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Price Tag / Billing *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. ₹2,499 / mo or ₹24,999 / yr"
+                    value={planForm.price}
+                    onChange={(e) => setPlanForm({ ...planForm, price: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Subscribed Tenants Label</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 78 Companies"
+                    value={planForm.clients}
+                    onChange={(e) => setPlanForm({ ...planForm, clients: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-slate-400 font-semibold block mb-1">Description & Key Features *</label>
+                <textarea
+                  rows={3}
+                  required
+                  placeholder="e.g. Up to 15 Users, Multi-Branch & GST E-Way Bill, Inventory Analytics..."
+                  value={planForm.desc}
+                  onChange={(e) => setPlanForm({ ...planForm, desc: e.target.value })}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 leading-relaxed"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsPlanModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-850 text-slate-400 text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold hover:opacity-95 shadow-md shadow-sky-600/20"
+                >
+                  {editingPlan ? 'Update Plan' : 'Create Plan'}
                 </button>
               </div>
             </form>
