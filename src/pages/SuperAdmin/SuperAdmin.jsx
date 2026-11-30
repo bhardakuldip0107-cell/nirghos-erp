@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { getTeamMembers, saveTeamMembers } from '../../data/teamData';
 import {
   LayoutDashboard,
   Users,
@@ -352,6 +353,93 @@ export const SuperAdmin = () => {
     subdomain: ''
   });
 
+  // Landing Page Team State (Shared with /team page)
+  const [landingTeam, setLandingTeam] = useState(() => getTeamMembers());
+  const [selectedTeamDept, setSelectedTeamDept] = useState('All');
+  const [isTeamModalOpen, setIsTeamModalOpen] = useState(false);
+  const [editingTeamMember, setEditingTeamMember] = useState(null);
+  const [teamForm, setTeamForm] = useState({
+    name: '',
+    role: '',
+    dept: 'Leadership',
+    exp: '',
+    bio: '',
+    avatarBg: 'from-blue-600 to-indigo-700',
+    initials: ''
+  });
+
+  const handleOpenAddTeam = () => {
+    setEditingTeamMember(null);
+    setTeamForm({
+      name: '',
+      role: '',
+      dept: 'Leadership',
+      exp: '',
+      bio: '',
+      avatarBg: 'from-blue-600 to-indigo-700',
+      initials: ''
+    });
+    setIsTeamModalOpen(true);
+  };
+
+  const handleOpenEditTeam = (member) => {
+    setEditingTeamMember(member);
+    setTeamForm({
+      name: member.name,
+      role: member.role,
+      dept: member.dept,
+      exp: member.exp,
+      bio: member.bio,
+      avatarBg: member.avatarBg || 'from-blue-600 to-indigo-700',
+      initials: member.initials || ''
+    });
+    setIsTeamModalOpen(true);
+  };
+
+  const handleSaveTeamMember = (e) => {
+    e.preventDefault();
+    if (!teamForm.name.trim() || !teamForm.role.trim()) return;
+
+    const initials = teamForm.initials.trim() || teamForm.name
+      .split(' ')
+      .filter(Boolean)
+      .map(w => w[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase();
+
+    let updatedList;
+    if (editingTeamMember) {
+      updatedList = landingTeam.map(m => (m.id === editingTeamMember.id || m.name === editingTeamMember.name) ? {
+        ...m,
+        ...teamForm,
+        initials
+      } : m);
+      showNotification(`Updated team member "${teamForm.name}" on landing page!`);
+    } else {
+      const newMember = {
+        id: `TM-${Date.now()}`,
+        ...teamForm,
+        initials
+      };
+      updatedList = [newMember, ...landingTeam];
+      showNotification(`Added new team member "${teamForm.name}" to landing page!`);
+    }
+
+    setLandingTeam(updatedList);
+    saveTeamMembers(updatedList);
+    setIsTeamModalOpen(false);
+  };
+
+  const handleDeleteTeamMember = (id, name) => {
+    if (window.confirm(`Are you sure you want to remove ${name} from the landing page team?`)) {
+      const updatedList = landingTeam.filter(m => (m.id ? m.id !== id : m.name !== name));
+      setLandingTeam(updatedList);
+      saveTeamMembers(updatedList);
+      showNotification(`Removed "${name}" from website landing team.`);
+    }
+  };
+
   const showNotification = (msg) => {
     setNotification(msg);
     setTimeout(() => setNotification(null), 3500);
@@ -462,6 +550,19 @@ export const SuperAdmin = () => {
     );
   }, [tenants, searchTerm]);
 
+  const filteredLandingTeam = useMemo(() => {
+    return landingTeam.filter(m => {
+      const matchDept = selectedTeamDept === 'All' || m.dept === selectedTeamDept;
+      if (!searchTerm) return matchDept;
+      const q = searchTerm.toLowerCase();
+      const matchSearch = m.name.toLowerCase().includes(q) ||
+        m.role.toLowerCase().includes(q) ||
+        m.dept.toLowerCase().includes(q) ||
+        (m.bio && m.bio.toLowerCase().includes(q));
+      return matchDept && matchSearch;
+    });
+  }, [landingTeam, selectedTeamDept, searchTerm]);
+
   return (
     <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col md:flex-row antialiased font-sans">
       
@@ -507,6 +608,7 @@ export const SuperAdmin = () => {
             { id: 'tenants', label: 'Client Companies', icon: Building2, badge: tenants.length },
             { id: 'subscriptions', label: 'Billing & Plans', icon: CreditCard, badge: null },
             { id: 'tickets', label: 'Support Tickets', icon: LifeBuoy, badge: initialTickets.filter(t => t.status === 'Open').length },
+            { id: 'landing-team', label: 'Landing Page Team', icon: Users, badge: landingTeam.length },
             { id: 'staff', label: 'Internal Staff & Roles', icon: ShieldCheck, badge: null },
             { id: 'settings', label: 'System Settings', icon: Settings, badge: null }
           ].map(item => {
@@ -1226,6 +1328,127 @@ export const SuperAdmin = () => {
           )}
 
           {/* =============================================================== */}
+          {/* TAB: LANDING PAGE TEAM (Team Nirghos on /team)                  */}
+          {/* =============================================================== */}
+          {activeTab === 'landing-team' && (
+            <div className="space-y-6">
+              
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-bold text-white">Landing Page Team Nirghos</h2>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-400/20">
+                      {landingTeam.length} Members Live
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Manage team members, roles, and profiles shown publicly on the website <span className="text-sky-400 font-mono">/team</span> page
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <Link
+                    to="/team"
+                    target="_blank"
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-300 hover:text-white text-xs font-semibold transition"
+                  >
+                    <span>View Live Page</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={handleOpenAddTeam}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold shadow-lg shadow-sky-600/20 hover:opacity-95 transition cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add Team Member</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Department Filters */}
+              <div className="flex gap-2 overflow-x-auto pb-1 border-b border-slate-800">
+                {['All', 'Leadership', 'Engineering & AI', 'ERP Implementation', 'Customer Success & Consulting', 'Sales & Marketing'].map(dept => (
+                  <button
+                    key={dept}
+                    type="button"
+                    onClick={() => setSelectedTeamDept(dept)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                      selectedTeamDept === dept
+                        ? 'bg-sky-500/20 text-sky-400 border border-sky-400/30'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                    }`}
+                  >
+                    {dept}
+                  </button>
+                ))}
+              </div>
+
+              {/* Team Cards Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredLandingTeam.map((member, idx) => (
+                  <div 
+                    key={member.id || idx} 
+                    className="p-5 rounded-2xl bg-slate-950 border border-slate-800/80 shadow-md flex flex-col justify-between space-y-4 hover:border-slate-700 transition"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${member.avatarBg || 'from-blue-600 to-indigo-700'} text-white font-black text-sm flex items-center justify-center shadow-md`}>
+                            {member.initials || member.name.slice(0, 2).toUpperCase()}
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-sm text-white">{member.name}</h3>
+                            <p className="text-xs text-sky-400 font-medium line-clamp-1">{member.role}</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-slate-300 border border-slate-800">
+                          {member.dept}
+                        </span>
+                        {member.exp && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            {member.exp}
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-xs text-slate-400 leading-relaxed line-clamp-3 bg-slate-900/40 p-2.5 rounded-xl border border-slate-900">
+                        {member.bio}
+                      </p>
+                    </div>
+
+                    {/* Actions: Edit & Delete */}
+                    <div className="pt-3 border-t border-slate-900 flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditTeam(member)}
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-800 transition flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Edit className="w-3.5 h-3.5 text-sky-400" />
+                        <span>Edit</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteTeamMember(member.id, member.name)}
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg text-red-400 hover:bg-red-950/40 hover:text-red-300 transition flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+            </div>
+          )}
+
+          {/* =============================================================== */}
           {/* TAB 7: SYSTEM SETTINGS                                          */}
           {/* =============================================================== */}
           {activeTab === 'settings' && (
@@ -1485,6 +1708,153 @@ export const SuperAdmin = () => {
                   className="px-5 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold hover:opacity-95 shadow-md shadow-sky-600/20"
                 >
                   Create Client Workspace
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------------ */}
+      {/* MODAL 3: ADD / EDIT LANDING PAGE TEAM MEMBER                       */}
+      {/* ------------------------------------------------------------------ */}
+      {isTeamModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-950 border border-slate-800 rounded-3xl w-full max-w-lg p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-white">
+                  {editingTeamMember ? 'Edit Team Member' : 'Add Team Member to Website'}
+                </h3>
+                <p className="text-xs text-slate-400">
+                  This profile will be displayed publicly on <span className="text-sky-400 font-mono">/team</span> (Team Nirghos)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsTeamModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveTeamMember} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Full Name *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Karan Trivedi"
+                    value={teamForm.name}
+                    onChange={(e) => setTeamForm({ ...teamForm, name: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Role / Job Title *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Head of Textile Implementations"
+                    value={teamForm.role}
+                    onChange={(e) => setTeamForm({ ...teamForm, role: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Department Vertical</label>
+                  <select
+                    value={teamForm.dept}
+                    onChange={(e) => setTeamForm({ ...teamForm, dept: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
+                  >
+                    <option value="Leadership">Leadership</option>
+                    <option value="Engineering & AI">Engineering & AI</option>
+                    <option value="ERP Implementation">ERP Implementation</option>
+                    <option value="Customer Success & Consulting">Customer Success & Consulting</option>
+                    <option value="Sales & Marketing">Sales & Marketing</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Experience / Highlight Tag</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 12+ Years ERP Architecture"
+                    value={teamForm.exp}
+                    onChange={(e) => setTeamForm({ ...teamForm, exp: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+              </div>
+
+              {/* Avatar Gradient Preset Picker */}
+              <div>
+                <label className="text-slate-400 font-semibold block mb-1.5">Avatar Color Gradient</label>
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { label: 'Blue', val: 'from-blue-600 to-indigo-700' },
+                    { label: 'Orange', val: 'from-orange-500 to-amber-600' },
+                    { label: 'Emerald', val: 'from-emerald-600 to-teal-700' },
+                    { label: 'Purple', val: 'from-purple-600 to-violet-800' },
+                    { label: 'Rose', val: 'from-rose-500 to-pink-600' },
+                    { label: 'Cyan', val: 'from-sky-600 to-cyan-700' },
+                    { label: 'Fuchsia', val: 'from-fuchsia-600 to-purple-700' }
+                  ].map(c => (
+                    <button
+                      key={c.val}
+                      type="button"
+                      onClick={() => setTeamForm({ ...teamForm, avatarBg: c.val })}
+                      className={`h-7 px-3 rounded-lg bg-gradient-to-r ${c.val} text-white font-bold text-[10px] transition cursor-pointer ${
+                        teamForm.avatarBg === c.val ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-950 scale-105' : 'opacity-70 hover:opacity-100'
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="text-slate-400 font-semibold block mb-1">Custom Initials (Optional)</label>
+                <input
+                  type="text"
+                  maxLength={3}
+                  placeholder="e.g. KT (auto-detected if empty)"
+                  value={teamForm.initials}
+                  onChange={(e) => setTeamForm({ ...teamForm, initials: e.target.value.toUpperCase() })}
+                  className="w-full sm:w-40 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 uppercase font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="text-slate-400 font-semibold block mb-1">Biography / Summary</label>
+                <textarea
+                  rows={3}
+                  placeholder="Brief description of their background, domain expertise, and contributions to Nirghos ERP..."
+                  value={teamForm.bio}
+                  onChange={(e) => setTeamForm({ ...teamForm, bio: e.target.value })}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 leading-relaxed"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsTeamModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-850 text-slate-400 text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold hover:opacity-95 shadow-md shadow-sky-600/20"
+                >
+                  {editingTeamMember ? 'Update Member Profile' : 'Publish Member to Website'}
                 </button>
               </div>
             </form>
