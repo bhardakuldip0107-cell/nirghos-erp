@@ -666,24 +666,28 @@ export const SuperAdmin = () => {
       <aside className="w-full md:w-64 bg-slate-950 border-r border-slate-800/80 flex flex-col shrink-0">
         
         {/* Brand & Badge */}
-        <div className="p-4 border-b border-slate-800/80 flex items-center justify-between gap-2">
-          <Link to="/" className="flex items-center gap-2 group min-w-0" title="Nirghos ERP Homepage">
-            <img 
-              src="/nirghos-logo-nav.png?v=2" 
-              alt="NIRGHOS ERP Official Logo" 
-              className="h-9 sm:h-10 w-auto object-contain shrink-0 group-hover:scale-105 transition-transform" 
-            />
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-nirghos-electric/20 text-sky-400 border border-sky-400/30 shrink-0">
-              Super Admin
+        <div className="p-4 border-b border-slate-800/80 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between">
+            <Link to="/" className="flex items-center group" title="Nirghos ERP Homepage">
+              <img 
+                src="/nirghos-logo-nav.png?v=2" 
+                alt="NIRGHOS ERP Official Logo" 
+                className="h-9 w-auto object-contain group-hover:scale-105 transition-transform" 
+              />
+            </Link>
+            <Link 
+              to="/" 
+              className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white transition text-xs flex items-center gap-1 shrink-0"
+              title="Go to Website"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+          </div>
+          <div className="flex items-center">
+            <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-nirghos-electric/20 text-sky-400 border border-sky-400/30">
+              Super Admin Console
             </span>
-          </Link>
-          <Link 
-            to="/" 
-            className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white transition text-xs flex items-center gap-1 shrink-0"
-            title="Go to Website"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
+          </div>
         </div>
 
         {/* Navigation Items */}
