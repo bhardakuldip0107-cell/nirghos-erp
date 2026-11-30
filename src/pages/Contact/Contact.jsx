@@ -480,8 +480,7 @@ export const Contact = () => {
             </div>
             <h4 className="font-bold text-sm text-slate-900">Direct Phone Desks</h4>
             <p className="text-xs text-slate-600 leading-relaxed font-medium">
-              Sales: +91 84012 30372<br />
-              Toll-Free: 1800-200-6474
+              Sales: +91 84012 30372
             </p>
           </div>
 
