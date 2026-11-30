@@ -4,6 +4,7 @@ import { getTeamMembers, saveTeamMembers } from '../../data/teamData';
 import { getStoredLeads, saveStoredLeads } from '../../data/leadsData';
 import { getStoredTickets, saveStoredTickets, addNewTicket } from '../../data/ticketsData';
 import { getStoredTenants, saveStoredTenants, mapIndustryToSlug } from '../../data/tenantsData';
+import { superAdminTheme as theme } from '../../superAdminTheme';
 import {
   LayoutDashboard,
   Users,
@@ -600,22 +601,24 @@ export const SuperAdmin = () => {
       case 'Converted':
       case 'Successful':
       case 'Resolved':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        return theme.badges.active;
       case 'New':
+        return theme.badges.new;
       case 'High':
       case 'Failed':
-        return 'bg-red-50 text-red-700 border-red-200';
+      case 'Lost':
+        return theme.badges.high;
       case 'Contacted':
       case 'Demo Scheduled':
       case 'In Progress':
       case 'Medium':
-        return 'bg-blue-50 text-blue-700 border-blue-200';
+        return theme.badges.inProgress;
       case 'Suspended':
       case 'Open':
       case 'Low':
-        return 'bg-amber-50 text-amber-700 border-amber-200';
+        return theme.badges.suspended;
       default:
-        return 'bg-slate-50 text-slate-700 border-slate-200';
+        return theme.badges.defaultBadge;
     }
   };
 
@@ -960,7 +963,7 @@ export const SuperAdmin = () => {
   }, [teamMembers, selectedDept, searchTerm]);
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col md:flex-row antialiased font-sans">
+    <div className={`min-h-screen ${theme.layout.bg} ${theme.layout.text} flex flex-col md:flex-row ${theme.layout.font}`}>
       
       {/* Toast Notification Alert */}
       {notification && (
@@ -973,10 +976,10 @@ export const SuperAdmin = () => {
       {/* ------------------------------------------------------------------ */}
       {/* 1. Left Sidebar Navigation                                         */}
       {/* ------------------------------------------------------------------ */}
-      <aside className="w-full md:w-64 bg-slate-950 border-r border-slate-800/80 flex flex-col shrink-0">
+      <aside className={`w-full md:w-64 ${theme.sidebar.bg} border-r ${theme.sidebar.border} flex flex-col shrink-0`}>
         
         {/* Brand & Badge */}
-        <div className="p-4 border-b border-slate-800/80 flex flex-col gap-2.5">
+        <div className={`p-4 border-b ${theme.sidebar.border} flex flex-col gap-2.5`}>
           <div className="flex items-center justify-between">
             <Link to="/" className="flex items-center group" title="Nirghos ERP Homepage">
               <img 
@@ -994,7 +997,7 @@ export const SuperAdmin = () => {
             </Link>
           </div>
           <div className="flex items-center">
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-nirghos-electric/20 text-sky-400 border border-sky-400/30">
+            <span className={`text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full ${theme.sidebar.badge}`}>
               Super Admin Console
             </span>
           </div>
@@ -1020,8 +1023,8 @@ export const SuperAdmin = () => {
                 onClick={() => { setActiveTab(item.id); setSearchTerm(''); }}
                 className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                   isActive
-                    ? 'bg-nirghos-gradient text-white shadow-lg shadow-sky-600/20'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900'
+                    ? theme.sidebar.navItemActive
+                    : theme.sidebar.navItemDefault
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -1041,7 +1044,7 @@ export const SuperAdmin = () => {
         </nav>
 
         {/* Current Super Admin User Pill */}
-        <div className="p-4 border-t border-slate-800/80 bg-slate-950/60">
+        <div className={`p-4 border-t ${theme.sidebar.border} bg-slate-950/60`}>
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-nirghos-gradient flex items-center justify-center font-bold text-white text-xs shadow-md">
               KB
@@ -1067,7 +1070,7 @@ export const SuperAdmin = () => {
       <main className="flex-1 flex flex-col min-w-0 overflow-y-auto">
         
         {/* Top Header Bar */}
-        <header className="h-16 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-6 flex items-center justify-between sticky top-0 z-20">
+        <header className={`h-16 ${theme.header.bg} backdrop-blur-md border-b ${theme.header.border} px-6 flex items-center justify-between sticky top-0 z-20`}>
           <div className="flex items-center gap-4">
             <h1 className="text-base font-bold text-white capitalize flex items-center gap-2">
               <span>{activeTab.replace('-', ' ')}</span>
