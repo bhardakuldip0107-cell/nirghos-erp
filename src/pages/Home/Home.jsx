@@ -1716,6 +1716,8 @@ export const Home = () => {
 
       <ErpForSection />
 
+      <CtaBanner onBook={() => setIsDemoModalOpen(true)} />
+
       {/* ========================================================================= */}
       {/* 2.5 AI-DRIVEN RETAIL PLATFORM SHOWCASE (EXACT MATCH TO USER SCREENSHOT)   */}
       {/* ========================================================================= */}
@@ -2220,8 +2222,6 @@ export const Home = () => {
           </div>
         </div>
       </section>
-
-      <CtaBanner onBook={() => setIsDemoModalOpen(true)} />
 
       <ExploreNirghos onBook={() => setIsDemoModalOpen(true)} />
 
