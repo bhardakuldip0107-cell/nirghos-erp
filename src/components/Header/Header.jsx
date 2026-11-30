@@ -224,9 +224,9 @@ export const Header = () => {
             {/* Official Logo on Left */}
             <Link to="/" className="flex items-center group focus:outline-none shrink-0" title="Nirghos ERP Homepage">
               <img 
-                src="/nirghos-logo-nav.png" 
+                src="/nirghos-logo-nav.png?v=2" 
                 alt="NIRGHOS ERP Official Logo" 
-                className="h-9 sm:h-10 md:h-11 w-auto object-contain drop-shadow-xs group-hover:scale-105 transition-transform" 
+                className="h-10 sm:h-11 md:h-12 w-auto object-contain group-hover:scale-105 transition-transform" 
               />
             </Link>
 

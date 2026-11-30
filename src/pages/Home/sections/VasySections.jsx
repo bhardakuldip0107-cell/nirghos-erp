@@ -923,13 +923,9 @@ const integrationNodes = [
   { name: 'Razorpay', logo: '/integrations/razorpay-logo.png', cat: 'Payments', side: 'L' },
   { name: 'Paytm', logo: '/integrations/paytm-logo.png', cat: 'Payments', side: 'L' },
   { name: 'Pine Labs', logo: '/integrations/pinelabs-logo.png', cat: 'Payments', side: 'L' },
-  { name: 'HDFC Bank', logo: '/integrations/hdfc-logo.png', cat: 'Banking', side: 'L' },
   { name: 'Shopify', logo: '/integrations/shopify-logo.png', cat: 'E-commerce', side: 'L' },
-  { name: 'WooCommerce', logo: '/integrations/woocommerce-logo.png', cat: 'E-commerce', side: 'L' },
+  { name: 'WooCommerce', logo: '/integrations/woocommerce-logo.png', cat: 'E-commerce', side: 'R' },
   { name: 'WhatsApp API', text: 'WhatsApp Business', cat: 'Messaging', side: 'R' },
-  { name: 'Tally Prime', logo: '/integrations/tally-logo.png', cat: 'Accounting', side: 'R' },
-  { name: 'Barcode & Scale', text: 'Weigh-Scale & POS', cat: 'Hardware', side: 'R' },
-  { name: 'Thermal Print', text: 'ESC/POS Printers', cat: 'Hardware', side: 'R' },
   { name: 'E-way Bill', text: 'NIC E-Way Bill', cat: 'Compliance', side: 'R' },
   { name: 'E-Invoice', text: 'GST E-Invoice (IRN)', cat: 'Compliance', side: 'R' }
 ];
@@ -978,7 +974,7 @@ export const IntegrationsHub = () => {
       <Container>
         <SectionHeading
           title="Our integration partners"
-          subtitle="Connect Nirghos ERP seamlessly with payment gateways, banks, WhatsApp Business, barcode & weigh-scale hardware, online stores and GST portals"
+          subtitle="Connect Nirghos ERP seamlessly with payment gateways, WhatsApp Business, online stores and GST compliance portals"
         />
 
         <div className="mt-14 grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-8 items-start">
