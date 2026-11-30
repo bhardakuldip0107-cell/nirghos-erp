@@ -344,9 +344,21 @@ export const SuperAdmin = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [leads, setLeads] = useState(initialLeads);
   const [tenants, setTenants] = useState(initialTenants);
+  const [subscriptions, setSubscriptions] = useState(initialSubscriptions);
   const [selectedLead, setSelectedLead] = useState(null);
   const [isAddTenantModalOpen, setIsAddTenantModalOpen] = useState(false);
   const [notification, setNotification] = useState(null);
+
+  // Renewal Modal State
+  const [isRenewModalOpen, setIsRenewModalOpen] = useState(false);
+  const [renewingTenant, setRenewingTenant] = useState(null);
+  const [renewForm, setRenewForm] = useState({
+    plan: '',
+    duration: '1 Year',
+    amount: '₹29,988',
+    paymentMethod: 'Bank Transfer (NEFT/RTGS)',
+    referenceId: ''
+  });
 
   // New Tenant Form State
   const [newTenant, setNewTenant] = useState(() => ({
@@ -582,6 +594,63 @@ export const SuperAdmin = () => {
       setTenants(tenants.filter(t => t.id !== id));
       showNotification(`Company "${name}" removed successfully.`);
     }
+  };
+
+  // Open Renew Modal for a company
+  const handleOpenRenewModal = (tenant) => {
+    setRenewingTenant(tenant);
+    setRenewForm({
+      plan: tenant.plan,
+      duration: '1 Year',
+      amount: tenant.plan.includes('999') ? '₹11,988' : tenant.plan.includes('5,999') ? '₹71,988' : '₹29,988',
+      paymentMethod: 'Bank Transfer (NEFT/RTGS)',
+      referenceId: `REF-${Math.floor(100000 + Math.random() * 900000)}`
+    });
+    setIsRenewModalOpen(true);
+  };
+
+  // Submit Renewal
+  const handleConfirmRenewal = (e) => {
+    e.preventDefault();
+    if (!renewingTenant) return;
+
+    // Calculate new renewal date based on duration
+    const today = new Date();
+    let newYear = today.getFullYear() + (renewForm.duration === '2 Years' ? 2 : 1);
+    if (renewForm.duration === '6 Months') {
+      today.setMonth(today.getMonth() + 6);
+    }
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const newRenewStr = `${today.getDate()} ${months[today.getMonth()]} ${newYear}`;
+
+    // Update tenant: new renewal date, selected plan, and ensure status is Active
+    setTenants(tenants.map(t => {
+      if (t.id === renewingTenant.id) {
+        return {
+          ...t,
+          plan: renewForm.plan,
+          renewDate: newRenewStr,
+          status: 'Active'
+        };
+      }
+      return t;
+    }));
+
+    // Add entry to Subscriptions / Billing History
+    const newInvoice = {
+      id: `INV-2026-${Math.floor(910 + Math.random() * 90)}`,
+      tenant: renewingTenant.name,
+      plan: `${renewForm.plan} (${renewForm.duration})`,
+      amount: renewForm.amount,
+      paymentId: renewForm.referenceId || `offline_${Date.now()}`,
+      method: renewForm.paymentMethod,
+      date: `${today.getDate()} ${months[today.getMonth()]} 2026`,
+      status: 'Successful'
+    };
+    setSubscriptions([newInvoice, ...subscriptions]);
+
+    setIsRenewModalOpen(false);
+    showNotification(`Subscription renewed for "${renewingTenant.name}" until ${newRenewStr}!`);
   };
 
   // Add new tenant
@@ -1238,19 +1307,31 @@ export const SuperAdmin = () => {
                       </div>
                     </div>
 
-                    {/* Actions: Suspend/Reactivate & Remove */}
-                    <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleTenant(t.id)}
-                        className={`text-xs font-semibold px-3 py-1.5 rounded-xl border transition cursor-pointer ${
-                          t.status === 'Active'
-                            ? 'border-amber-900/60 text-amber-400 hover:bg-amber-950/30'
-                            : 'border-emerald-900/60 text-emerald-400 hover:bg-emerald-950/30'
-                        }`}
-                      >
-                        {t.status === 'Active' ? 'Suspend Account' : 'Reactivate'}
-                      </button>
+                    {/* Actions: Suspend/Reactivate, Renew Plan & Remove */}
+                    <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleTenant(t.id)}
+                          className={`text-xs font-semibold px-2.5 py-1.5 rounded-xl border transition cursor-pointer ${
+                            t.status === 'Active'
+                              ? 'border-amber-900/60 text-amber-400 hover:bg-amber-950/30'
+                              : 'border-emerald-900/60 text-emerald-400 hover:bg-emerald-950/30'
+                          }`}
+                        >
+                          {t.status === 'Active' ? 'Suspend' : 'Reactivate'}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleOpenRenewModal(t)}
+                          className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-400 hover:text-white transition shadow-sm cursor-pointer"
+                          title="Renew or extend plan"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          <span>Renew Plan</span>
+                        </button>
+                      </div>
 
                       <button
                         type="button"
@@ -1356,7 +1437,7 @@ export const SuperAdmin = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800/60">
-                      {initialSubscriptions.map(s => (
+                      {subscriptions.map(s => (
                         <tr key={s.id} className="hover:bg-slate-900/40 transition">
                           <td className="py-3">
                             <span className="font-mono font-bold text-white block">{s.id}</span>
@@ -2147,6 +2228,152 @@ export const SuperAdmin = () => {
                   className="px-5 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold hover:opacity-95 shadow-md shadow-sky-600/20"
                 >
                   {editingPlan ? 'Update Plan' : 'Create Plan'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* =================================================================== */}
+      {/* MODAL: MANUAL RENEW / EXTEND SUBSCRIPTION PLAN                      */}
+      {/* =================================================================== */}
+      {isRenewModalOpen && renewingTenant && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-950 border border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl relative space-y-4">
+            
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center">
+                  <RefreshCw className="w-5 h-5 text-sky-400" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-base text-white">Renew Subscription Plan</h3>
+                  <p className="text-xs text-slate-400">{renewingTenant.name} ({renewingTenant.id})</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsRenewModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmRenewal} className="space-y-4 text-xs">
+              
+              {/* Select Plan */}
+              <div>
+                <label className="text-slate-400 font-semibold block mb-1">Select Subscription Plan *</label>
+                <select
+                  value={renewForm.plan}
+                  onChange={(e) => {
+                    const selected = e.target.value;
+                    let estAmount = '₹29,988';
+                    if (selected.includes('999')) estAmount = renewForm.duration === '6 Months' ? '₹5,994' : '₹11,988';
+                    else if (selected.includes('5,999')) estAmount = renewForm.duration === '6 Months' ? '₹35,994' : '₹71,988';
+                    else estAmount = renewForm.duration === '6 Months' ? '₹14,994' : '₹29,988';
+                    setRenewForm({ ...renewForm, plan: selected, amount: estAmount });
+                  }}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
+                >
+                  {plans.map(p => {
+                    const optLabel = `${p.name} (${p.price})`;
+                    return (
+                      <option key={p.id || p.name} value={optLabel}>
+                        {optLabel}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              {/* Renewal Duration & Amount */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Renewal Period *</label>
+                  <select
+                    value={renewForm.duration}
+                    onChange={(e) => {
+                      const dur = e.target.value;
+                      let estAmount = '₹29,988';
+                      if (renewForm.plan.includes('999')) estAmount = dur === '6 Months' ? '₹5,994' : dur === '2 Years' ? '₹23,976' : '₹11,988';
+                      else if (renewForm.plan.includes('5,999')) estAmount = dur === '6 Months' ? '₹35,994' : dur === '2 Years' ? '₹1,43,976' : '₹71,988';
+                      else estAmount = dur === '6 Months' ? '₹14,994' : dur === '2 Years' ? '₹59,976' : '₹29,988';
+                      setRenewForm({ ...renewForm, duration: dur, amount: estAmount });
+                    }}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
+                  >
+                    <option value="6 Months">6 Months</option>
+                    <option value="1 Year">1 Year (Recommended)</option>
+                    <option value="2 Years">2 Years</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Billing Amount *</label>
+                  <input
+                    type="text"
+                    required
+                    value={renewForm.amount}
+                    onChange={(e) => setRenewForm({ ...renewForm, amount: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+              </div>
+
+              {/* Payment Mode & Reference */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Payment Method / Gateway</label>
+                  <select
+                    value={renewForm.paymentMethod}
+                    onChange={(e) => setRenewForm({ ...renewForm, paymentMethod: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
+                  >
+                    <option value="Bank Transfer (NEFT/RTGS)">Bank Transfer (NEFT/RTGS)</option>
+                    <option value="UPI / QR Payment">UPI / QR Payment</option>
+                    <option value="Cheque Deposit">Cheque Deposit</option>
+                    <option value="Cash Offline">Cash (Offline)</option>
+                    <option value="Razorpay Gateway">Razorpay Gateway</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">UTR / Cheque / Txn Ref</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. UTR192837482"
+                    value={renewForm.referenceId}
+                    onChange={(e) => setRenewForm({ ...renewForm, referenceId: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+              </div>
+
+              {/* Current Status info banner */}
+              <div className="p-3 rounded-xl bg-sky-950/40 border border-sky-800/40 text-slate-300 text-[11px] space-y-1">
+                <p className="font-semibold text-sky-400 flex items-center gap-1.5">
+                  <span>ℹ️</span> Renewal Impact:
+                </p>
+                <p>• Account status will be immediately set to <span className="text-emerald-400 font-bold">Active</span>.</p>
+                <p>• Renewal date will be automatically extended for {renewForm.duration}.</p>
+                <p>• Transaction will be logged in Subscriptions & Billing history.</p>
+              </div>
+
+              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsRenewModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-850 text-slate-400 text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold hover:opacity-95 shadow-md shadow-sky-600/20"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Confirm & Renew Plan</span>
                 </button>
               </div>
             </form>
