@@ -353,54 +353,63 @@ export const SuperAdmin = () => {
     subdomain: ''
   });
 
-  // Landing Page Team State (Shared with /team page)
-  const [landingTeam, setLandingTeam] = useState(() => getTeamMembers());
-  const [selectedTeamDept, setSelectedTeamDept] = useState('All');
-  const [isTeamModalOpen, setIsTeamModalOpen] = useState(false);
-  const [editingTeamMember, setEditingTeamMember] = useState(null);
-  const [teamForm, setTeamForm] = useState({
+  // Unified Staff & Team State (All members, synchronized with /team landing page)
+  const [teamMembers, setTeamMembers] = useState(() => getTeamMembers());
+  const [selectedDept, setSelectedDept] = useState('All');
+  const [isMemberModalOpen, setIsMemberModalOpen] = useState(false);
+  const [editingMember, setEditingMember] = useState(null);
+  const [memberForm, setMemberForm] = useState({
     name: '',
     role: '',
     dept: 'Leadership',
+    email: '',
     exp: '',
     bio: '',
+    access: 'All Modules',
+    status: 'Active',
     avatarBg: 'from-blue-600 to-indigo-700',
     initials: ''
   });
 
-  const handleOpenAddTeam = () => {
-    setEditingTeamMember(null);
-    setTeamForm({
+  const handleOpenAddMember = () => {
+    setEditingMember(null);
+    setMemberForm({
       name: '',
       role: '',
-      dept: 'Leadership',
+      dept: 'Engineering & AI',
+      email: '',
       exp: '',
       bio: '',
+      access: 'Tickets, Clients',
+      status: 'Active',
       avatarBg: 'from-blue-600 to-indigo-700',
       initials: ''
     });
-    setIsTeamModalOpen(true);
+    setIsMemberModalOpen(true);
   };
 
-  const handleOpenEditTeam = (member) => {
-    setEditingTeamMember(member);
-    setTeamForm({
+  const handleOpenEditMember = (member) => {
+    setEditingMember(member);
+    setMemberForm({
       name: member.name,
       role: member.role,
       dept: member.dept,
-      exp: member.exp,
-      bio: member.bio,
+      email: member.email || '',
+      exp: member.exp || '',
+      bio: member.bio || '',
+      access: member.access || 'All Modules',
+      status: member.status || 'Active',
       avatarBg: member.avatarBg || 'from-blue-600 to-indigo-700',
       initials: member.initials || ''
     });
-    setIsTeamModalOpen(true);
+    setIsMemberModalOpen(true);
   };
 
-  const handleSaveTeamMember = (e) => {
+  const handleSaveMember = (e) => {
     e.preventDefault();
-    if (!teamForm.name.trim() || !teamForm.role.trim()) return;
+    if (!memberForm.name.trim() || !memberForm.role.trim()) return;
 
-    const initials = teamForm.initials.trim() || teamForm.name
+    const initials = memberForm.initials.trim() || memberForm.name
       .split(' ')
       .filter(Boolean)
       .map(w => w[0])
@@ -409,99 +418,38 @@ export const SuperAdmin = () => {
       .toUpperCase();
 
     let updatedList;
-    if (editingTeamMember) {
-      updatedList = landingTeam.map(m => (m.id === editingTeamMember.id || m.name === editingTeamMember.name) ? {
+    if (editingMember) {
+      updatedList = teamMembers.map(m => (m.id === editingMember.id || m.name === editingMember.name) ? {
         ...m,
-        ...teamForm,
+        ...memberForm,
         initials
       } : m);
-      showNotification(`Updated team member "${teamForm.name}" on landing page!`);
+      showNotification(`Staff member "${memberForm.name}" updated successfully!`);
     } else {
       const newMember = {
         id: `TM-${Date.now()}`,
-        ...teamForm,
+        ...memberForm,
         initials
       };
-      updatedList = [newMember, ...landingTeam];
-      showNotification(`Added new team member "${teamForm.name}" to landing page!`);
+      updatedList = [newMember, ...teamMembers];
+      showNotification(`Staff member "${memberForm.name}" added successfully!`);
     }
 
-    setLandingTeam(updatedList);
+    setTeamMembers(updatedList);
     saveTeamMembers(updatedList);
-    setIsTeamModalOpen(false);
+    setIsMemberModalOpen(false);
   };
 
-  const handleDeleteTeamMember = (id, name) => {
-    if (window.confirm(`Are you sure you want to remove ${name} from the landing page team?`)) {
-      const updatedList = landingTeam.filter(m => (m.id ? m.id !== id : m.name !== name));
-      setLandingTeam(updatedList);
-      saveTeamMembers(updatedList);
-      showNotification(`Removed "${name}" from website landing team.`);
-    }
-  };
-
-  // Internal Staff State & Handlers
-  const [staffList, setStaffList] = useState(initialStaff);
-  const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
-  const [editingStaff, setEditingStaff] = useState(null);
-  const [staffForm, setStaffForm] = useState({
-    name: '',
-    role: 'Technical Support Head',
-    email: '',
-    access: 'Tickets, Clients',
-    status: 'Active'
-  });
-
-  const handleOpenAddStaff = () => {
-    setEditingStaff(null);
-    setStaffForm({
-      name: '',
-      role: 'Technical Support Head',
-      email: '',
-      access: 'Tickets, Clients',
-      status: 'Active'
-    });
-    setIsStaffModalOpen(true);
-  };
-
-  const handleOpenEditStaff = (staff) => {
-    setEditingStaff(staff);
-    setStaffForm({
-      name: staff.name,
-      role: staff.role,
-      email: staff.email,
-      access: staff.access,
-      status: staff.status || 'Active'
-    });
-    setIsStaffModalOpen(true);
-  };
-
-  const handleSaveStaff = (e) => {
-    e.preventDefault();
-    if (!staffForm.name.trim() || !staffForm.email.trim()) return;
-
-    if (editingStaff) {
-      setStaffList(staffList.map(s => s.id === editingStaff.id ? { ...s, ...staffForm } : s));
-      showNotification(`Staff member "${staffForm.name}" updated successfully!`);
-    } else {
-      const newStaff = {
-        id: `STF-${String(staffList.length + 1).padStart(2, '0')}`,
-        ...staffForm
-      };
-      setStaffList([...staffList, newStaff]);
-      showNotification(`Staff member "${staffForm.name}" added successfully!`);
-    }
-    setIsStaffModalOpen(false);
-  };
-
-  const handleDeleteStaff = (id, name) => {
-    if (id === 'STF-01') {
+  const handleDeleteMember = (id, name) => {
+    if (name === 'Kuldip Bharda' || id === 'TM-02') {
       showNotification("Cannot delete root Super Admin account!");
       return;
     }
     if (window.confirm(`Are you sure you want to remove staff member ${name}?`)) {
-      setStaffList(staffList.filter(s => s.id !== id));
-      showNotification(`Staff member "${name}" removed.`);
+      const updatedList = teamMembers.filter(m => (m.id ? m.id !== id : m.name !== name));
+      setTeamMembers(updatedList);
+      saveTeamMembers(updatedList);
+      showNotification(`Staff member "${name}" removed successfully.`);
     }
   };
 
@@ -615,18 +563,19 @@ export const SuperAdmin = () => {
     );
   }, [tenants, searchTerm]);
 
-  const filteredLandingTeam = useMemo(() => {
-    return landingTeam.filter(m => {
-      const matchDept = selectedTeamDept === 'All' || m.dept === selectedTeamDept;
+  const filteredTeamMembers = useMemo(() => {
+    return teamMembers.filter(m => {
+      const matchDept = selectedDept === 'All' || m.dept === selectedDept;
       if (!searchTerm) return matchDept;
       const q = searchTerm.toLowerCase();
       const matchSearch = m.name.toLowerCase().includes(q) ||
         m.role.toLowerCase().includes(q) ||
         m.dept.toLowerCase().includes(q) ||
+        (m.email && m.email.toLowerCase().includes(q)) ||
         (m.bio && m.bio.toLowerCase().includes(q));
       return matchDept && matchSearch;
     });
-  }, [landingTeam, selectedTeamDept, searchTerm]);
+  }, [teamMembers, selectedDept, searchTerm]);
 
   return (
     <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col md:flex-row antialiased font-sans">
@@ -673,8 +622,7 @@ export const SuperAdmin = () => {
             { id: 'tenants', label: 'Client Companies', icon: Building2, badge: tenants.length },
             { id: 'subscriptions', label: 'Billing & Plans', icon: CreditCard, badge: null },
             { id: 'tickets', label: 'Support Tickets', icon: LifeBuoy, badge: initialTickets.filter(t => t.status === 'Open').length },
-            { id: 'landing-team', label: 'Landing Page Team', icon: Users, badge: landingTeam.length },
-            { id: 'staff', label: 'Internal Staff & Roles', icon: ShieldCheck, badge: staffList.length },
+            { id: 'staff', label: 'Staff & Team', icon: Users, badge: teamMembers.length },
             { id: 'settings', label: 'System Settings', icon: Settings, badge: null }
           ].map(item => {
             const Icon = item.icon;
@@ -1351,7 +1299,7 @@ export const SuperAdmin = () => {
           )}
 
           {/* =============================================================== */}
-          {/* TAB 6: INTERNAL STAFF & ROLES                                   */}
+          {/* TAB 6: UNIFIED STAFF & TEAM MANAGEMENT                          */}
           {/* =============================================================== */}
           {activeTab === 'staff' && (
             <div className="space-y-6">
@@ -1359,96 +1307,13 @@ export const SuperAdmin = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-white">Nirghos ERP Internal Team</h2>
+                    <h2 className="text-lg font-bold text-white">Staff & Team Management</h2>
                     <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-400/20">
-                      {staffList.length} Team Members
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400 mt-0.5">Manage internal employees, roles, and permission levels (RBAC)</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleOpenAddStaff}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold shadow-lg shadow-sky-600/20 hover:opacity-95 transition cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" /> Add Team Member
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {staffList.map(st => (
-                  <div key={st.id} className="p-5 rounded-2xl bg-slate-950 border border-slate-800/80 shadow-md flex flex-col justify-between space-y-4 hover:border-slate-700 transition">
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between">
-                        <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center font-bold text-sm">
-                          {st.name.slice(0, 2).toUpperCase()}
-                        </div>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getStatusBadge(st.status || 'Active')}`}>
-                          {st.status || 'Active'}
-                        </span>
-                      </div>
-
-                      <div>
-                        <h4 className="font-bold text-sm text-white">{st.name}</h4>
-                        <p className="text-xs text-sky-400 font-medium">{st.role}</p>
-                        <p className="text-[11px] text-slate-400 mt-1 flex items-center gap-1 font-mono">
-                          <Mail className="w-3 h-3 text-slate-500 shrink-0" /> {st.email}
-                        </p>
-                      </div>
-
-                      <div className="pt-2 border-t border-slate-900 text-[11px] flex justify-between text-slate-400">
-                        <span>Access:</span>
-                        <strong className="text-slate-200">{st.access}</strong>
-                      </div>
-                    </div>
-
-                    {/* Actions: Edit & Delete */}
-                    <div className="pt-3 border-t border-slate-900 flex items-center justify-between">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEditStaff(st)}
-                        className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-800 transition flex items-center gap-1 cursor-pointer"
-                      >
-                        <Edit className="w-3 h-3 text-sky-400" />
-                        <span>Edit</span>
-                      </button>
-
-                      {st.id !== 'STF-01' ? (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteStaff(st.id, st.name)}
-                          className="text-xs font-semibold px-2.5 py-1.5 rounded-lg text-red-400 hover:bg-red-950/40 hover:text-red-300 transition flex items-center gap-1 cursor-pointer"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                          <span>Delete</span>
-                        </button>
-                      ) : (
-                        <span className="text-[10px] text-slate-500 font-mono">Root Owner</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-            </div>
-          )}
-
-          {/* =============================================================== */}
-          {/* TAB: LANDING PAGE TEAM (Team Nirghos on /team)                  */}
-          {/* =============================================================== */}
-          {activeTab === 'landing-team' && (
-            <div className="space-y-6">
-              
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-white">Landing Page Team Nirghos</h2>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-400/20">
-                      {landingTeam.length} Members Live
+                      {teamMembers.length} Members Total
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Manage team members, roles, and profiles shown publicly on the website <span className="text-sky-400 font-mono">/team</span> page
+                    Manage all Nirghos ERP executives, engineers, support staff, and landing page profiles (<span className="text-sky-400 font-mono">/team</span>)
                   </p>
                 </div>
 
@@ -1458,30 +1323,30 @@ export const SuperAdmin = () => {
                     target="_blank"
                     className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-300 hover:text-white text-xs font-semibold transition"
                   >
-                    <span>View Live Page</span>
+                    <span>View Public Page (/team)</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </Link>
 
                   <button
                     type="button"
-                    onClick={handleOpenAddTeam}
+                    onClick={handleOpenAddMember}
                     className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold shadow-lg shadow-sky-600/20 hover:opacity-95 transition cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Add Team Member</span>
+                    <span>Add Member</span>
                   </button>
                 </div>
               </div>
 
               {/* Department Filters */}
               <div className="flex gap-2 overflow-x-auto pb-1 border-b border-slate-800">
-                {['All', 'Leadership', 'Engineering & AI', 'ERP Implementation', 'Customer Success & Consulting', 'Sales & Marketing'].map(dept => (
+                {['All', 'Leadership', 'Engineering & AI', 'ERP Implementation', 'Customer Success & Consulting', 'Sales & Marketing', 'Support & Operations'].map(dept => (
                   <button
                     key={dept}
                     type="button"
-                    onClick={() => setSelectedTeamDept(dept)}
+                    onClick={() => setSelectedDept(dept)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
-                      selectedTeamDept === dept
+                      selectedDept === dept
                         ? 'bg-sky-500/20 text-sky-400 border border-sky-400/30'
                         : 'text-slate-400 hover:text-white hover:bg-slate-900'
                     }`}
@@ -1493,7 +1358,7 @@ export const SuperAdmin = () => {
 
               {/* Team Cards Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {filteredLandingTeam.map((member, idx) => (
+                {filteredTeamMembers.map((member, idx) => (
                   <div 
                     key={member.id || idx} 
                     className="p-5 rounded-2xl bg-slate-950 border border-slate-800/80 shadow-md flex flex-col justify-between space-y-4 hover:border-slate-700 transition"
@@ -1501,7 +1366,7 @@ export const SuperAdmin = () => {
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${member.avatarBg || 'from-blue-600 to-indigo-700'} text-white font-black text-sm flex items-center justify-center shadow-md`}>
+                          <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${member.avatarBg || 'from-blue-600 to-indigo-700'} text-white font-black text-sm flex items-center justify-center shadow-md shrink-0`}>
                             {member.initials || member.name.slice(0, 2).toUpperCase()}
                           </div>
                           <div>
@@ -1509,6 +1374,10 @@ export const SuperAdmin = () => {
                             <p className="text-xs text-sky-400 font-medium line-clamp-1">{member.role}</p>
                           </div>
                         </div>
+
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${getStatusBadge(member.status || 'Active')}`}>
+                          {member.status || 'Active'}
+                        </span>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5 pt-1">
@@ -1520,32 +1389,50 @@ export const SuperAdmin = () => {
                             {member.exp}
                           </span>
                         )}
+                        {member.access && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                            {member.access}
+                          </span>
+                        )}
                       </div>
 
-                      <p className="text-xs text-slate-400 leading-relaxed line-clamp-3 bg-slate-900/40 p-2.5 rounded-xl border border-slate-900">
-                        {member.bio}
-                      </p>
+                      {member.email && (
+                        <p className="text-[11px] text-slate-400 flex items-center gap-1.5 font-mono">
+                          <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                          <span>{member.email}</span>
+                        </p>
+                      )}
+
+                      {member.bio && (
+                        <p className="text-xs text-slate-400 leading-relaxed line-clamp-2 bg-slate-900/40 p-2.5 rounded-xl border border-slate-900">
+                          {member.bio}
+                        </p>
+                      )}
                     </div>
 
                     {/* Actions: Edit & Delete */}
                     <div className="pt-3 border-t border-slate-900 flex items-center justify-between">
                       <button
                         type="button"
-                        onClick={() => handleOpenEditTeam(member)}
+                        onClick={() => handleOpenEditMember(member)}
                         className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-800 transition flex items-center gap-1.5 cursor-pointer"
                       >
                         <Edit className="w-3.5 h-3.5 text-sky-400" />
                         <span>Edit</span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteTeamMember(member.id, member.name)}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-lg text-red-400 hover:bg-red-950/40 hover:text-red-300 transition flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Remove</span>
-                      </button>
+                      {member.name !== 'Kuldip Bharda' && member.id !== 'TM-02' ? (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMember(member.id, member.name)}
+                          className="text-xs font-semibold px-3 py-1.5 rounded-lg text-red-400 hover:bg-red-950/40 hover:text-red-300 transition flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      ) : (
+                        <span className="text-[10px] text-slate-500 font-mono">Root Super Admin</span>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -1822,39 +1709,39 @@ export const SuperAdmin = () => {
       )}
 
       {/* ------------------------------------------------------------------ */}
-      {/* MODAL 3: ADD / EDIT LANDING PAGE TEAM MEMBER                       */}
+      {/* MODAL: ADD / EDIT STAFF & TEAM MEMBER                              */}
       {/* ------------------------------------------------------------------ */}
-      {isTeamModalOpen && (
+      {isMemberModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-slate-950 border border-slate-800 rounded-3xl w-full max-w-lg p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-white">
-                  {editingTeamMember ? 'Edit Team Member' : 'Add Team Member to Website'}
+                  {editingMember ? 'Edit Staff / Team Member' : 'Add Staff / Team Member'}
                 </h3>
                 <p className="text-xs text-slate-400">
-                  This profile will be displayed publicly on <span className="text-sky-400 font-mono">/team</span> (Team Nirghos)
+                  Manage profile, permissions, and website landing page display
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setIsTeamModalOpen(false)}
+                onClick={() => setIsMemberModalOpen(false)}
                 className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveTeamMember} className="space-y-4 text-xs">
+            <form onSubmit={handleSaveMember} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-slate-400 font-semibold block mb-1">Full Name *</label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Karan Trivedi"
-                    value={teamForm.name}
-                    onChange={(e) => setTeamForm({ ...teamForm, name: e.target.value })}
+                    placeholder="e.g. Nirav Dave"
+                    value={memberForm.name}
+                    onChange={(e) => setMemberForm({ ...memberForm, name: e.target.value })}
                     className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
                   />
                 </div>
@@ -1863,9 +1750,9 @@ export const SuperAdmin = () => {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Head of Textile Implementations"
-                    value={teamForm.role}
-                    onChange={(e) => setTeamForm({ ...teamForm, role: e.target.value })}
+                    placeholder="e.g. Technical Support Head"
+                    value={memberForm.role}
+                    onChange={(e) => setMemberForm({ ...memberForm, role: e.target.value })}
                     className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
                   />
                 </div>
@@ -1873,10 +1760,10 @@ export const SuperAdmin = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-slate-400 font-semibold block mb-1">Department Vertical</label>
+                  <label className="text-slate-400 font-semibold block mb-1">Department</label>
                   <select
-                    value={teamForm.dept}
-                    onChange={(e) => setTeamForm({ ...teamForm, dept: e.target.value })}
+                    value={memberForm.dept}
+                    onChange={(e) => setMemberForm({ ...memberForm, dept: e.target.value })}
                     className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
                   >
                     <option value="Leadership">Leadership</option>
@@ -1884,17 +1771,45 @@ export const SuperAdmin = () => {
                     <option value="ERP Implementation">ERP Implementation</option>
                     <option value="Customer Success & Consulting">Customer Success & Consulting</option>
                     <option value="Sales & Marketing">Sales & Marketing</option>
+                    <option value="Support & Operations">Support & Operations</option>
                   </select>
                 </div>
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Email Address</label>
+                  <input
+                    type="email"
+                    placeholder="e.g. nirav@nirghoserp.com"
+                    value={memberForm.email}
+                    onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-slate-400 font-semibold block mb-1">Experience / Highlight Tag</label>
                   <input
                     type="text"
-                    placeholder="e.g. 12+ Years ERP Architecture"
-                    value={teamForm.exp}
-                    onChange={(e) => setTeamForm({ ...teamForm, exp: e.target.value })}
+                    placeholder="e.g. 10+ Years in ERP Support"
+                    value={memberForm.exp}
+                    onChange={(e) => setMemberForm({ ...memberForm, exp: e.target.value })}
                     className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
                   />
+                </div>
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">System Access</label>
+                  <select
+                    value={memberForm.access}
+                    onChange={(e) => setMemberForm({ ...memberForm, access: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
+                  >
+                    <option value="All Modules">All Modules (Full Super Admin)</option>
+                    <option value="Tickets, Clients, Logs">Tickets, Clients, Logs</option>
+                    <option value="Leads, Inquiries, Demo">Leads, Inquiries, Demo</option>
+                    <option value="Subscriptions, Invoices">Subscriptions, Invoices</option>
+                    <option value="Standard">Standard User</option>
+                  </select>
                 </div>
               </div>
 
@@ -1909,14 +1824,14 @@ export const SuperAdmin = () => {
                     { label: 'Purple', val: 'from-purple-600 to-violet-800' },
                     { label: 'Rose', val: 'from-rose-500 to-pink-600' },
                     { label: 'Cyan', val: 'from-sky-600 to-cyan-700' },
-                    { label: 'Fuchsia', val: 'from-fuchsia-600 to-purple-700' }
+                    { label: 'Teal', val: 'from-teal-600 to-emerald-600' }
                   ].map(c => (
                     <button
                       key={c.val}
                       type="button"
-                      onClick={() => setTeamForm({ ...teamForm, avatarBg: c.val })}
+                      onClick={() => setMemberForm({ ...memberForm, avatarBg: c.val })}
                       className={`h-7 px-3 rounded-lg bg-gradient-to-r ${c.val} text-white font-bold text-[10px] transition cursor-pointer ${
-                        teamForm.avatarBg === c.val ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-950 scale-105' : 'opacity-70 hover:opacity-100'
+                        memberForm.avatarBg === c.val ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-950 scale-105' : 'opacity-70 hover:opacity-100'
                       }`}
                     >
                       {c.label}
@@ -1930,9 +1845,9 @@ export const SuperAdmin = () => {
                 <input
                   type="text"
                   maxLength={3}
-                  placeholder="e.g. KT (auto-detected if empty)"
-                  value={teamForm.initials}
-                  onChange={(e) => setTeamForm({ ...teamForm, initials: e.target.value.toUpperCase() })}
+                  placeholder="e.g. ND (auto-detected if empty)"
+                  value={memberForm.initials}
+                  onChange={(e) => setMemberForm({ ...memberForm, initials: e.target.value.toUpperCase() })}
                   className="w-full sm:w-40 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 uppercase font-mono"
                 />
               </div>
@@ -1941,9 +1856,9 @@ export const SuperAdmin = () => {
                 <label className="text-slate-400 font-semibold block mb-1">Biography / Summary</label>
                 <textarea
                   rows={3}
-                  placeholder="Brief description of their background, domain expertise, and contributions to Nirghos ERP..."
-                  value={teamForm.bio}
-                  onChange={(e) => setTeamForm({ ...teamForm, bio: e.target.value })}
+                  placeholder="Brief description of their background, domain expertise, and role..."
+                  value={memberForm.bio}
+                  onChange={(e) => setMemberForm({ ...memberForm, bio: e.target.value })}
                   className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 leading-relaxed"
                 />
               </div>
@@ -1951,7 +1866,7 @@ export const SuperAdmin = () => {
               <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
                 <button
                   type="button"
-                  onClick={() => setIsTeamModalOpen(false)}
+                  onClick={() => setIsMemberModalOpen(false)}
                   className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-850 text-slate-400 text-xs font-semibold"
                 >
                   Cancel
@@ -1960,122 +1875,7 @@ export const SuperAdmin = () => {
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold hover:opacity-95 shadow-md shadow-sky-600/20"
                 >
-                  {editingTeamMember ? 'Update Member Profile' : 'Publish Member to Website'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ------------------------------------------------------------------ */}
-      {/* MODAL 4: ADD / EDIT INTERNAL STAFF & ROLES                         */}
-      {/* ------------------------------------------------------------------ */}
-      {isStaffModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-950 border border-slate-800 rounded-3xl w-full max-w-lg p-6 space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-white">
-                  {editingStaff ? 'Edit Staff Member' : 'Add Internal Staff Member'}
-                </h3>
-                <p className="text-xs text-slate-400">
-                  Assign administrative access and system permissions on Nirghos ERP
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsStaffModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveStaff} className="space-y-4 text-xs">
-              <div>
-                <label className="text-slate-400 font-semibold block mb-1">Staff Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Nirav Dave"
-                  value={staffForm.name}
-                  onChange={(e) => setStaffForm({ ...staffForm, name: e.target.value })}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-slate-400 font-semibold block mb-1">Internal Role / Designation *</label>
-                  <select
-                    value={staffForm.role}
-                    onChange={(e) => setStaffForm({ ...staffForm, role: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
-                  >
-                    <option value="Super Admin & Owner">Super Admin & Owner</option>
-                    <option value="Technical Support Head">Technical Support Head</option>
-                    <option value="Sales & Growth Exec">Sales & Growth Exec</option>
-                    <option value="Billing & Accounts Desk">Billing & Accounts Desk</option>
-                    <option value="Cloud DevOps Engineer">Cloud DevOps Engineer</option>
-                    <option value="Implementation Specialist">Implementation Specialist</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-slate-400 font-semibold block mb-1">Email Address *</label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="e.g. nirav@nirghoserp.com"
-                    value={staffForm.email}
-                    onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-slate-400 font-semibold block mb-1">Module Access Permission</label>
-                  <select
-                    value={staffForm.access}
-                    onChange={(e) => setStaffForm({ ...staffForm, access: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
-                  >
-                    <option value="All Modules">All Modules (Full Super Admin)</option>
-                    <option value="Tickets, Clients, Logs">Tickets, Clients, Logs (Support Desk)</option>
-                    <option value="Leads, Inquiries, Demo">Leads, Inquiries, Demo (Sales)</option>
-                    <option value="Subscriptions, Invoices">Subscriptions, Invoices (Finance)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-slate-400 font-semibold block mb-1">Account Status</label>
-                  <select
-                    value={staffForm.status}
-                    onChange={(e) => setStaffForm({ ...staffForm, status: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
-                  >
-                    <option value="Active">Active</option>
-                    <option value="Suspended">Suspended</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsStaffModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-850 text-slate-400 text-xs font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold hover:opacity-95 shadow-md shadow-sky-600/20"
-                >
-                  {editingStaff ? 'Update Staff Member' : 'Create Staff Member'}
+                  {editingMember ? 'Update Member Profile' : 'Save Member'}
                 </button>
               </div>
             </form>
