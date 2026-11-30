@@ -440,6 +440,71 @@ export const SuperAdmin = () => {
     }
   };
 
+  // Internal Staff State & Handlers
+  const [staffList, setStaffList] = useState(initialStaff);
+  const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
+  const [editingStaff, setEditingStaff] = useState(null);
+  const [staffForm, setStaffForm] = useState({
+    name: '',
+    role: 'Technical Support Head',
+    email: '',
+    access: 'Tickets, Clients',
+    status: 'Active'
+  });
+
+  const handleOpenAddStaff = () => {
+    setEditingStaff(null);
+    setStaffForm({
+      name: '',
+      role: 'Technical Support Head',
+      email: '',
+      access: 'Tickets, Clients',
+      status: 'Active'
+    });
+    setIsStaffModalOpen(true);
+  };
+
+  const handleOpenEditStaff = (staff) => {
+    setEditingStaff(staff);
+    setStaffForm({
+      name: staff.name,
+      role: staff.role,
+      email: staff.email,
+      access: staff.access,
+      status: staff.status || 'Active'
+    });
+    setIsStaffModalOpen(true);
+  };
+
+  const handleSaveStaff = (e) => {
+    e.preventDefault();
+    if (!staffForm.name.trim() || !staffForm.email.trim()) return;
+
+    if (editingStaff) {
+      setStaffList(staffList.map(s => s.id === editingStaff.id ? { ...s, ...staffForm } : s));
+      showNotification(`Staff member "${staffForm.name}" updated successfully!`);
+    } else {
+      const newStaff = {
+        id: `STF-${String(staffList.length + 1).padStart(2, '0')}`,
+        ...staffForm
+      };
+      setStaffList([...staffList, newStaff]);
+      showNotification(`Staff member "${staffForm.name}" added successfully!`);
+    }
+    setIsStaffModalOpen(false);
+  };
+
+  const handleDeleteStaff = (id, name) => {
+    if (id === 'STF-01') {
+      showNotification("Cannot delete root Super Admin account!");
+      return;
+    }
+    if (window.confirm(`Are you sure you want to remove staff member ${name}?`)) {
+      setStaffList(staffList.filter(s => s.id !== id));
+      showNotification(`Staff member "${name}" removed.`);
+    }
+  };
+
   const showNotification = (msg) => {
     setNotification(msg);
     setTimeout(() => setNotification(null), 3500);
@@ -609,7 +674,7 @@ export const SuperAdmin = () => {
             { id: 'subscriptions', label: 'Billing & Plans', icon: CreditCard, badge: null },
             { id: 'tickets', label: 'Support Tickets', icon: LifeBuoy, badge: initialTickets.filter(t => t.status === 'Open').length },
             { id: 'landing-team', label: 'Landing Page Team', icon: Users, badge: landingTeam.length },
-            { id: 'staff', label: 'Internal Staff & Roles', icon: ShieldCheck, badge: null },
+            { id: 'staff', label: 'Internal Staff & Roles', icon: ShieldCheck, badge: staffList.length },
             { id: 'settings', label: 'System Settings', icon: Settings, badge: null }
           ].map(item => {
             const Icon = item.icon;
@@ -1291,34 +1356,75 @@ export const SuperAdmin = () => {
           {activeTab === 'staff' && (
             <div className="space-y-6">
               
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-lg font-bold text-white">Nirghos ERP Internal Team</h2>
-                  <p className="text-xs text-slate-400">Manage internal employees and role-based permissions (RBAC)</p>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-bold text-white">Nirghos ERP Internal Team</h2>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-400/20">
+                      {staffList.length} Team Members
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-0.5">Manage internal employees, roles, and permission levels (RBAC)</p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => showNotification("Add staff modal")}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold transition cursor-pointer"
+                  onClick={handleOpenAddStaff}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold shadow-lg shadow-sky-600/20 hover:opacity-95 transition cursor-pointer"
                 >
                   <Plus className="w-4 h-4" /> Add Team Member
                 </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {initialStaff.map(st => (
-                  <div key={st.id} className="p-5 rounded-2xl bg-slate-950 border border-slate-800/80 shadow-md space-y-3">
-                    <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center font-bold text-sm">
-                      {st.name.slice(0, 2).toUpperCase()}
+                {staffList.map(st => (
+                  <div key={st.id} className="p-5 rounded-2xl bg-slate-950 border border-slate-800/80 shadow-md flex flex-col justify-between space-y-4 hover:border-slate-700 transition">
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between">
+                        <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center font-bold text-sm">
+                          {st.name.slice(0, 2).toUpperCase()}
+                        </div>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getStatusBadge(st.status || 'Active')}`}>
+                          {st.status || 'Active'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <h4 className="font-bold text-sm text-white">{st.name}</h4>
+                        <p className="text-xs text-sky-400 font-medium">{st.role}</p>
+                        <p className="text-[11px] text-slate-400 mt-1 flex items-center gap-1 font-mono">
+                          <Mail className="w-3 h-3 text-slate-500 shrink-0" /> {st.email}
+                        </p>
+                      </div>
+
+                      <div className="pt-2 border-t border-slate-900 text-[11px] flex justify-between text-slate-400">
+                        <span>Access:</span>
+                        <strong className="text-slate-200">{st.access}</strong>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="font-bold text-sm text-white">{st.name}</h4>
-                      <p className="text-xs text-sky-400">{st.role}</p>
-                      <p className="text-[11px] text-slate-500 mt-1">{st.email}</p>
-                    </div>
-                    <div className="pt-3 border-t border-slate-900 text-[11px] flex justify-between text-slate-400">
-                      <span>Access:</span>
-                      <strong className="text-slate-300">{st.access}</strong>
+
+                    {/* Actions: Edit & Delete */}
+                    <div className="pt-3 border-t border-slate-900 flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditStaff(st)}
+                        className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-850 text-slate-300 hover:text-white border border-slate-800 transition flex items-center gap-1 cursor-pointer"
+                      >
+                        <Edit className="w-3 h-3 text-sky-400" />
+                        <span>Edit</span>
+                      </button>
+
+                      {st.id !== 'STF-01' ? (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteStaff(st.id, st.name)}
+                          className="text-xs font-semibold px-2.5 py-1.5 rounded-lg text-red-400 hover:bg-red-950/40 hover:text-red-300 transition flex items-center gap-1 cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Delete</span>
+                        </button>
+                      ) : (
+                        <span className="text-[10px] text-slate-500 font-mono">Root Owner</span>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -1855,6 +1961,121 @@ export const SuperAdmin = () => {
                   className="px-5 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold hover:opacity-95 shadow-md shadow-sky-600/20"
                 >
                   {editingTeamMember ? 'Update Member Profile' : 'Publish Member to Website'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------------ */}
+      {/* MODAL 4: ADD / EDIT INTERNAL STAFF & ROLES                         */}
+      {/* ------------------------------------------------------------------ */}
+      {isStaffModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-950 border border-slate-800 rounded-3xl w-full max-w-lg p-6 space-y-5 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-white">
+                  {editingStaff ? 'Edit Staff Member' : 'Add Internal Staff Member'}
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Assign administrative access and system permissions on Nirghos ERP
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsStaffModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveStaff} className="space-y-4 text-xs">
+              <div>
+                <label className="text-slate-400 font-semibold block mb-1">Staff Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Nirav Dave"
+                  value={staffForm.name}
+                  onChange={(e) => setStaffForm({ ...staffForm, name: e.target.value })}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Internal Role / Designation *</label>
+                  <select
+                    value={staffForm.role}
+                    onChange={(e) => setStaffForm({ ...staffForm, role: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
+                  >
+                    <option value="Super Admin & Owner">Super Admin & Owner</option>
+                    <option value="Technical Support Head">Technical Support Head</option>
+                    <option value="Sales & Growth Exec">Sales & Growth Exec</option>
+                    <option value="Billing & Accounts Desk">Billing & Accounts Desk</option>
+                    <option value="Cloud DevOps Engineer">Cloud DevOps Engineer</option>
+                    <option value="Implementation Specialist">Implementation Specialist</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Email Address *</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="e.g. nirav@nirghoserp.com"
+                    value={staffForm.email}
+                    onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Module Access Permission</label>
+                  <select
+                    value={staffForm.access}
+                    onChange={(e) => setStaffForm({ ...staffForm, access: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
+                  >
+                    <option value="All Modules">All Modules (Full Super Admin)</option>
+                    <option value="Tickets, Clients, Logs">Tickets, Clients, Logs (Support Desk)</option>
+                    <option value="Leads, Inquiries, Demo">Leads, Inquiries, Demo (Sales)</option>
+                    <option value="Subscriptions, Invoices">Subscriptions, Invoices (Finance)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-slate-400 font-semibold block mb-1">Account Status</label>
+                  <select
+                    value={staffForm.status}
+                    onChange={(e) => setStaffForm({ ...staffForm, status: e.target.value })}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Suspended">Suspended</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsStaffModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-850 text-slate-400 text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold hover:opacity-95 shadow-md shadow-sky-600/20"
+                >
+                  {editingStaff ? 'Update Staff Member' : 'Create Staff Member'}
                 </button>
               </div>
             </form>
