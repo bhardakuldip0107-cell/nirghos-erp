@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { addNewLeadInquiry } from '../../data/leadsData';
 import { 
   X, 
   Send, 
@@ -78,6 +79,18 @@ export const DemoModal = ({ isOpen, onClose, type = 'book-demo', defaultIndustry
       return;
     }
     setSubmitted(true);
+    // Save live inquiry to Super Admin
+    addNewLeadInquiry({
+      fullName: bookingForm.fullName,
+      businessName: bookingForm.businessName,
+      email: bookingForm.email,
+      contactNo: bookingForm.contactNo,
+      industry: bookingForm.industry,
+      state: bookingForm.state,
+      city: bookingForm.city,
+      additionalMessage: bookingForm.additionalMessage,
+      source: 'Website Demo Form'
+    });
     setTimeout(() => {
       showToast(`Demo booked! Our enterprise specialist will contact ${bookingForm.fullName} at ${bookingForm.contactNo}.`, 'success');
       setSubmitted(false);

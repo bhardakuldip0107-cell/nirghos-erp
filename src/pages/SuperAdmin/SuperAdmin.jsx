@@ -1,6 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getTeamMembers, saveTeamMembers } from '../../data/teamData';
+import { getStoredLeads, saveStoredLeads } from '../../data/leadsData';
 import {
   LayoutDashboard,
   Users,
@@ -342,12 +343,21 @@ const initialStaff = [
 export const SuperAdmin = () => {
   const [activeTab, setActiveTab] = useState('overview');
   const [searchTerm, setSearchTerm] = useState('');
-  const [leads, setLeads] = useState(initialLeads);
+  const [leads, setLeads] = useState(() => getStoredLeads(initialLeads));
   const [tenants, setTenants] = useState(initialTenants);
   const [subscriptions, setSubscriptions] = useState(initialSubscriptions);
   const [selectedLead, setSelectedLead] = useState(null);
   const [isAddTenantModalOpen, setIsAddTenantModalOpen] = useState(false);
   const [notification, setNotification] = useState(null);
+
+  // Sync leads live if new demo or contact inquiry arrives from landing page
+  useEffect(() => {
+    const handleLeadsUpdated = () => {
+      setLeads(getStoredLeads(initialLeads));
+    };
+    window.addEventListener('nirghos_leads_updated', handleLeadsUpdated);
+    return () => window.removeEventListener('nirghos_leads_updated', handleLeadsUpdated);
+  }, []);
 
   // Renewal Modal State
   const [isRenewModalOpen, setIsRenewModalOpen] = useState(false);
@@ -695,7 +705,9 @@ export const SuperAdmin = () => {
 
   // Update lead status
   const handleUpdateLeadStatus = (id, newStatus) => {
-    setLeads(leads.map(l => l.id === id ? { ...l, status: newStatus } : l));
+    const updated = leads.map(l => l.id === id ? { ...l, status: newStatus } : l);
+    setLeads(updated);
+    saveStoredLeads(updated);
     if (selectedLead && selectedLead.id === id) {
       setSelectedLead({ ...selectedLead, status: newStatus });
     }

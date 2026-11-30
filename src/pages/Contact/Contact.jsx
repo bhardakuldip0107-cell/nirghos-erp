@@ -23,6 +23,7 @@ import {
   Navigation
 } from 'lucide-react';
 import { useDemo } from '../../context/DemoContext';
+import { addNewLeadInquiry } from '../../data/leadsData';
 
 export const Contact = () => {
   const { showToast } = useDemo();
@@ -125,6 +126,16 @@ export const Contact = () => {
     setErrors({});
     setSubmittedData(submission);
     setSubmitted(true);
+
+    // Save inquiry to Super Admin
+    addNewLeadInquiry({
+      name: formData.name,
+      email: formData.email,
+      phone: formData.mobile,
+      query: formData.query,
+      source: 'Contact Us Page'
+    });
+
     showToast(`Thank you, ${formData.name}! Your message has been sent successfully.`, 'success');
   };
 
