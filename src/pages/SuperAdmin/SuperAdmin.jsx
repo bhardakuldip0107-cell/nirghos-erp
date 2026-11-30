@@ -576,6 +576,14 @@ export const SuperAdmin = () => {
     }));
   };
 
+  // Delete tenant company
+  const handleDeleteTenant = (id, name) => {
+    if (window.confirm(`Are you sure you want to remove "${name}"?`)) {
+      setTenants(tenants.filter(t => t.id !== id));
+      showNotification(`Company "${name}" removed successfully.`);
+    }
+  };
+
   // Add new tenant
   const handleCreateTenant = (e) => {
     e.preventDefault();
@@ -1178,73 +1186,80 @@ export const SuperAdmin = () => {
               {/* Tenants Grid / Table */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {filteredTenants.map(t => (
-                  <div key={t.id} className="p-5 rounded-2xl bg-slate-950 border border-slate-800/80 shadow-md space-y-4 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <span className="font-mono text-slate-500 text-[10px]">{t.id}</span>
-                          <h3 className="font-bold text-sm text-white">{t.name}</h3>
-                          <a 
-                            href={`https://${t.subdomain}`} 
-                            target="_blank" 
-                            rel="noopener noreferrer" 
-                            className="text-[11px] text-sky-400 hover:underline flex items-center gap-1 mt-0.5"
-                          >
-                            <span>{t.subdomain}</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
+                  <div key={t.id} className="p-5 rounded-2xl bg-gradient-to-b from-slate-900/90 to-slate-950 border border-slate-800/90 hover:border-sky-500/40 shadow-lg hover:shadow-sky-500/5 transition-all duration-200 flex flex-col justify-between space-y-4">
+                    <div className="space-y-4">
+                      {/* Top Header: ID & Company Name + Status */}
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-indigo-500/20 border border-sky-400/20 flex items-center justify-center shrink-0">
+                            <Building2 className="w-5 h-5 text-sky-400" />
+                          </div>
+                          <div>
+                            <span className="font-mono text-slate-500 text-[10px] tracking-wider uppercase font-semibold block">{t.id}</span>
+                            <h3 className="font-bold text-sm text-white leading-snug">{t.name}</h3>
+                          </div>
                         </div>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(t.status)}`}>
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${getStatusBadge(t.status)}`}>
                           {t.status}
                         </span>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-slate-900 grid grid-cols-2 gap-2 text-[11px]">
+                      {/* Info Grid: Owner, Industry, Phone, Email */}
+                      <div className="pt-3 border-t border-slate-800/80 grid grid-cols-2 gap-3 text-xs">
                         <div>
-                          <span className="text-slate-500 block">Owner / Admin</span>
-                          <span className="font-semibold text-slate-200">{t.owner}</span>
+                          <span className="text-[10px] uppercase font-semibold tracking-wider text-slate-500 block mb-0.5">Owner / Admin</span>
+                          <span className="font-medium text-slate-200 block truncate">{t.owner}</span>
                         </div>
                         <div>
-                          <span className="text-slate-500 block">Industry</span>
-                          <span className="font-semibold text-slate-200 truncate block">{t.industry}</span>
+                          <span className="text-[10px] uppercase font-semibold tracking-wider text-slate-500 block mb-0.5">Industry</span>
+                          <span className="font-medium text-sky-400 block truncate">{t.industry}</span>
                         </div>
-                        <div>
-                          <span className="text-slate-500 block">Cloud Storage</span>
-                          <span className="font-mono text-slate-300">{t.storage}</span>
-                        </div>
-                        <div>
-                          <span className="text-slate-500 block">Active Users</span>
-                          <span className="font-mono text-slate-300">{t.users}</span>
-                        </div>
+                        {t.phone && (
+                          <div>
+                            <span className="text-[10px] uppercase font-semibold tracking-wider text-slate-500 block mb-0.5">Phone</span>
+                            <span className="font-medium text-slate-300 block truncate font-mono text-[11px]">{t.phone}</span>
+                          </div>
+                        )}
+                        {(t.loginEmail || t.email) && (
+                          <div>
+                            <span className="text-[10px] uppercase font-semibold tracking-wider text-slate-500 block mb-0.5">Login Email</span>
+                            <span className="font-medium text-slate-300 block truncate text-[11px]">{t.loginEmail || t.email}</span>
+                          </div>
+                        )}
                       </div>
 
-                      <div className="mt-3 p-2.5 rounded-xl bg-slate-900/60 border border-slate-800/60 flex items-center justify-between text-xs">
-                        <span className="text-slate-400 font-medium">{t.plan}</span>
+                      {/* Plan & Renewal Pill */}
+                      <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 flex items-center justify-between text-xs">
+                        <span className="text-slate-300 font-semibold flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                          {t.plan}
+                        </span>
                         <span className="text-[10px] font-mono text-amber-400">Renews: {t.renewDate}</span>
                       </div>
                     </div>
 
-                    {/* Actions */}
-                    <div className="pt-2 border-t border-slate-900 flex items-center justify-between">
+                    {/* Actions: Suspend/Reactivate & Remove */}
+                    <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between">
                       <button
                         type="button"
                         onClick={() => handleToggleTenant(t.id)}
-                        className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition cursor-pointer ${
+                        className={`text-xs font-semibold px-3 py-1.5 rounded-xl border transition cursor-pointer ${
                           t.status === 'Active'
-                            ? 'border-red-900/60 text-red-400 hover:bg-red-950/40'
-                            : 'border-emerald-900/60 text-emerald-400 hover:bg-emerald-950/40'
+                            ? 'border-amber-900/60 text-amber-400 hover:bg-amber-950/30'
+                            : 'border-emerald-900/60 text-emerald-400 hover:bg-emerald-950/30'
                         }`}
                       >
                         {t.status === 'Active' ? 'Suspend Account' : 'Reactivate'}
                       </button>
 
-                      <a
-                        href="/dashboard"
-                        className="text-xs font-semibold text-sky-400 hover:underline flex items-center gap-1"
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteTenant(t.id, t.name)}
+                        className="p-2 rounded-xl text-slate-500 hover:text-red-400 hover:bg-red-950/30 transition cursor-pointer"
+                        title="Remove Company"
                       >
-                        <span>Login as Tenant</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </a>
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
                 ))}
