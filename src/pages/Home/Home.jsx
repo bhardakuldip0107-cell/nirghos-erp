@@ -1404,10 +1404,11 @@ export const Home = () => {
                   <ArrowRight className="w-4 h-4" />
                 </button>
                 <Link
-                  to="/dashboard"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white hover:bg-sky-50 text-nirghos-primary border border-sky-200 font-semibold text-sm sm:text-base transition-all cursor-pointer"
+                  to="/login"
+                  className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-white hover:bg-sky-50 text-nirghos-primary border border-sky-300 font-bold text-sm sm:text-base shadow-sm hover:shadow transition-all transform hover:-translate-y-0.5 cursor-pointer"
                 >
-                  <span>Explore Live Demo</span>
+                  <Lock className="w-4 h-4 text-sky-500" />
+                  <span>Login to ERP Workspace</span>
                 </Link>
               </div>
             </div>

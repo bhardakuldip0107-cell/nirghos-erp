@@ -145,14 +145,18 @@ export const DemoProvider = ({ children }) => {
     let industrySlug = 'manufacturing';
     let customBusinessName = '';
     let customOwnerName = '';
+    let customIndustryName = '';
+    let customPlan = '';
 
     if (typeof loginData === 'string') {
       email = loginData;
     } else if (typeof loginData === 'object' && loginData !== null) {
       email = loginData.email || '';
       industrySlug = loginData.industrySlug || loginData.slug || 'manufacturing';
-      customBusinessName = loginData.businessName || '';
-      customOwnerName = loginData.ownerName || '';
+      customBusinessName = loginData.businessName || loginData.name || '';
+      customOwnerName = loginData.ownerName || loginData.owner || '';
+      customIndustryName = loginData.industryName || loginData.industry || '';
+      customPlan = loginData.plan || '';
     }
 
     // 1. Look for matching registered user
@@ -177,7 +181,7 @@ export const DemoProvider = ({ children }) => {
         phone: existing.phone || '+91 98000 00000',
         industry: ind ? ind.name : existing.industryName || 'Manufacturing & Fabrication',
         slug: existing.industrySlug || industrySlug,
-        plan: 'Enterprise Multi-Branch License',
+        plan: existing.plan || 'Enterprise Multi-Branch License',
         gstin: existing.gstin || '27AAACA1234F1Z8',
         currency: 'USD',
         currencySymbol: '$'
@@ -188,10 +192,10 @@ export const DemoProvider = ({ children }) => {
         name: customBusinessName,
         owner: customOwnerName,
         email: email || 'admin@business.com',
-        phone: '+91 84012 30372',
-        industry: ind ? ind.name : 'Manufacturing & Fabrication',
+        phone: loginData.phone || '+91 98000 00000',
+        industry: customIndustryName || (ind ? ind.name : 'Manufacturing & Fabrication'),
         slug: industrySlug,
-        plan: 'Enterprise Multi-Branch License',
+        plan: customPlan || 'Enterprise Multi-Branch License',
         gstin: '27AAACA1234F1Z8',
         currency: 'USD',
         currencySymbol: '$'

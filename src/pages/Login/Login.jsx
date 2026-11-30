@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useDemo } from '../../context/DemoContext';
 import { demoPresetAccounts } from '../../data/mockData';
+import { getStoredTenants, mapIndustryToSlug } from '../../data/tenantsData';
 
 export const Login = () => {
   const { loginUser, registeredUsers, showToast } = useDemo();
@@ -34,6 +35,47 @@ export const Login = () => {
     }
 
     const cleanEmail = email.trim().toLowerCase();
+
+    // 1. Check if user is an onboarded tenant from Super Admin
+    const allTenants = getStoredTenants();
+    const tenantMatch = allTenants.find(t => 
+      (t.loginEmail && t.loginEmail.toLowerCase() === cleanEmail) ||
+      (t.email && t.email.toLowerCase() === cleanEmail)
+    );
+
+    if (tenantMatch) {
+      if (tenantMatch.status === 'Suspended') {
+        showToast(`Account for "${tenantMatch.name}" is suspended. Please contact Super Admin.`, 'error');
+        return;
+      }
+
+      // Check password if configured
+      if (tenantMatch.password && tenantMatch.password !== password) {
+        showToast('Invalid password for this tenant account.', 'error');
+        return;
+      }
+
+      const indSlug = tenantMatch.industrySlug || mapIndustryToSlug(tenantMatch.industry);
+      const tenantUserProfile = {
+        name: tenantMatch.name,
+        businessName: tenantMatch.name,
+        owner: tenantMatch.owner,
+        ownerName: tenantMatch.owner,
+        email: tenantMatch.loginEmail || tenantMatch.email,
+        phone: tenantMatch.phone,
+        industry: tenantMatch.industry,
+        industryName: tenantMatch.industry,
+        industrySlug: indSlug,
+        slug: indSlug,
+        plan: tenantMatch.plan
+      };
+
+      loginUser(tenantUserProfile);
+      showToast(`Welcome back! Logged in to ${tenantMatch.name} workspace.`, 'success');
+      navigate(`/dashboard?industry=${indSlug}`);
+      return;
+    }
+
     const registeredMatch = (registeredUsers || []).find(
       u => u.email?.toLowerCase() === cleanEmail
     );

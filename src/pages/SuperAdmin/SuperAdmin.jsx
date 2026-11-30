@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { getTeamMembers, saveTeamMembers } from '../../data/teamData';
 import { getStoredLeads, saveStoredLeads } from '../../data/leadsData';
 import { getStoredTickets, saveStoredTickets, addNewTicket } from '../../data/ticketsData';
+import { getStoredTenants, saveStoredTenants, mapIndustryToSlug } from '../../data/tenantsData';
 import {
   LayoutDashboard,
   Users,
@@ -345,7 +346,7 @@ export const SuperAdmin = () => {
   const [activeTab, setActiveTab] = useState('overview');
   const [searchTerm, setSearchTerm] = useState('');
   const [leads, setLeads] = useState(() => getStoredLeads(initialLeads));
-  const [tenants, setTenants] = useState(initialTenants);
+  const [tenants, setTenants] = useState(() => getStoredTenants());
   const [subscriptions, setSubscriptions] = useState(initialSubscriptions);
   const [tickets, setTickets] = useState(() => getStoredTickets());
   const [selectedTicket, setSelectedTicket] = useState(null);
@@ -364,7 +365,7 @@ export const SuperAdmin = () => {
   const [isAddTenantModalOpen, setIsAddTenantModalOpen] = useState(false);
   const [notification, setNotification] = useState(null);
 
-  // Sync leads & tickets live across tabs or events
+  // Sync leads, tickets, and tenants live across tabs or events
   useEffect(() => {
     const handleLeadsUpdated = () => {
       setLeads(getStoredLeads(initialLeads));
@@ -372,15 +373,21 @@ export const SuperAdmin = () => {
     const handleTicketsUpdated = () => {
       setTickets(getStoredTickets());
     };
+    const handleTenantsUpdated = () => {
+      setTenants(getStoredTenants());
+    };
     window.addEventListener('nirghos_leads_updated', handleLeadsUpdated);
     window.addEventListener('nirghos_tickets_updated', handleTicketsUpdated);
+    window.addEventListener('nirghos_tenants_updated', handleTenantsUpdated);
     window.addEventListener('storage', () => {
       handleLeadsUpdated();
       handleTicketsUpdated();
+      handleTenantsUpdated();
     });
     return () => {
       window.removeEventListener('nirghos_leads_updated', handleLeadsUpdated);
       window.removeEventListener('nirghos_tickets_updated', handleTicketsUpdated);
+      window.removeEventListener('nirghos_tenants_updated', handleTenantsUpdated);
     };
   }, []);
 
@@ -613,20 +620,24 @@ export const SuperAdmin = () => {
 
   // Toggle tenant status
   const handleToggleTenant = (id) => {
-    setTenants(tenants.map(t => {
+    const updated = tenants.map(t => {
       if (t.id === id) {
         const nextStatus = t.status === 'Active' ? 'Suspended' : 'Active';
         showNotification(`Company ${t.name} is now ${nextStatus}`);
         return { ...t, status: nextStatus };
       }
       return t;
-    }));
+    });
+    setTenants(updated);
+    saveStoredTenants(updated);
   };
 
   // Delete tenant company
   const handleDeleteTenant = (id, name) => {
     if (window.confirm(`Are you sure you want to remove "${name}"?`)) {
-      setTenants(tenants.filter(t => t.id !== id));
+      const updated = tenants.filter(t => t.id !== id);
+      setTenants(updated);
+      saveStoredTenants(updated);
       showNotification(`Company "${name}" removed successfully.`);
     }
   };
@@ -693,6 +704,7 @@ export const SuperAdmin = () => {
     e.preventDefault();
     if (!newTenant.name || !newTenant.owner) return;
     const sub = newTenant.subdomain || newTenant.name.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const indSlug = mapIndustryToSlug(newTenant.industry);
     const created = {
       id: `TNT-${String(tenants.length + 1).padStart(3, '0')}`,
       name: newTenant.name,
@@ -703,6 +715,7 @@ export const SuperAdmin = () => {
       loginEmail: newTenant.loginEmail,
       password: newTenant.password,
       industry: newTenant.industry,
+      industrySlug: indSlug,
       plan: newTenant.plan,
       status: 'Active',
       branches: 1,
@@ -711,7 +724,9 @@ export const SuperAdmin = () => {
       renewDate: '30 Dec 2027',
       joinedDate: '30 Nov 2026'
     };
-    setTenants([created, ...tenants]);
+    const updated = [created, ...tenants];
+    setTenants(updated);
+    saveStoredTenants(updated);
     setIsAddTenantModalOpen(false);
     setShowTenantPassword(false);
     setNewTenant({
