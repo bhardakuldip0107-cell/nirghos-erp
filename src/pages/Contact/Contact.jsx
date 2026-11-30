@@ -491,8 +491,9 @@ export const Contact = () => {
             </div>
             <h4 className="font-bold text-sm text-slate-900">Email Inquiries</h4>
             <p className="text-xs text-slate-600 leading-relaxed font-medium">
-              contact@nirghoserp.com<br />
-              support@nirghoserp.com
+              <a href="mailto:nirghoserp@gmail.com" className="hover:text-nirghos-primary transition">
+                nirghoserp@gmail.com
+              </a>
             </p>
           </div>
 
