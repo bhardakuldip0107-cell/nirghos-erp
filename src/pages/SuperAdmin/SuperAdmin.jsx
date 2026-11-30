@@ -573,8 +573,8 @@ export const SuperAdmin = () => {
       name: newTenant.name,
       subdomain: `${sub}.nirghoserp.com`,
       owner: newTenant.owner,
-      phone: newTenant.phone || '+91 98000 00000',
-      email: newTenant.email || 'info@client.com',
+      phone: newTenant.phone,
+      email: newTenant.email,
       loginEmail: newTenant.loginEmail,
       password: newTenant.password,
       industry: newTenant.industry,
@@ -1787,7 +1787,7 @@ export const SuperAdmin = () => {
                     <input
                       type="email"
                       required
-                      placeholder="e.g. admin@radhe.com"
+                      placeholder="Enter login email"
                       value={newTenant.loginEmail}
                       onChange={(e) => setNewTenant({ ...newTenant, loginEmail: e.target.value })}
                       className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
@@ -1799,7 +1799,7 @@ export const SuperAdmin = () => {
                       <input
                         type={showTenantPassword ? 'text' : 'password'}
                         required
-                        placeholder="e.g. Nirghos@2024"
+                        placeholder="Enter password"
                         value={newTenant.password}
                         onChange={(e) => setNewTenant({ ...newTenant, password: e.target.value })}
                         className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 pr-9 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
