@@ -699,6 +699,43 @@ export const SuperAdmin = () => {
     showNotification(`Subscription renewed for "${renewingTenant.name}" until ${newRenewStr}!`);
   };
 
+  // Open Onboard/Convert Modal for Lead
+  const handleOpenConvertLeadModal = (lead) => {
+    // Determine closest matching industry
+    let matchedIndustry = 'Retail & Supermarket';
+    const indLower = (lead.industry || '').toLowerCase();
+    if (indLower.includes('textile') || indLower.includes('apparel')) matchedIndustry = 'Textiles & Apparel';
+    else if (indLower.includes('ceramic') || indLower.includes('tiles')) matchedIndustry = 'Ceramics & Tiles';
+    else if (indLower.includes('chemical') || indLower.includes('fertilizer')) matchedIndustry = 'Chemicals & Fertilizer';
+    else if (indLower.includes('automobile') || indLower.includes('auto')) matchedIndustry = 'Automobile & Auto Parts';
+    else if (indLower.includes('jewel') || indLower.includes('gold')) matchedIndustry = 'Jewellery & Gold';
+    else if (indLower.includes('trad') || indLower.includes('distribution')) matchedIndustry = 'Trading & Distribution';
+    else if (indLower.includes('retail') || indLower.includes('supermarket')) matchedIndustry = 'Retail & Supermarket';
+
+    const defaultLoginEmail = lead.email && !lead.email.includes('business.com') ? lead.email : `admin@${lead.company.toLowerCase().replace(/[^a-z0-9]/g, '') || 'client'}.com`;
+
+    setNewTenant({
+      name: lead.company || `${lead.name} Enterprise`,
+      owner: lead.name,
+      phone: lead.phone,
+      email: lead.email,
+      loginEmail: defaultLoginEmail,
+      password: 'Password@123',
+      industry: matchedIndustry,
+      plan: plans.length > 0 ? `${plans[0].name} (${plans[0].price})` : 'Growth Plan (₹2,499 / mo)',
+      subdomain: (lead.company || lead.name).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 15)
+    });
+
+    // Mark lead as Converted in state & localStorage
+    const updated = leads.map(l => l.id === lead.id ? { ...l, status: 'Converted' } : l);
+    setLeads(updated);
+    saveStoredLeads(updated);
+
+    setSelectedLead(null);
+    setIsAddTenantModalOpen(true);
+    showNotification(`Lead "${lead.name}" selected! Fill credentials to onboard as client company.`);
+  };
+
   // Add new tenant
   const handleCreateTenant = (e) => {
     e.preventDefault();
@@ -1365,18 +1402,40 @@ export const SuperAdmin = () => {
                           <td className="p-4">
                             <select
                               value={l.status}
-                              onChange={(e) => handleUpdateLeadStatus(l.id, e.target.value)}
+                              onChange={(e) => {
+                                const newSt = e.target.value;
+                                if (newSt === 'Converted') {
+                                  handleOpenConvertLeadModal(l);
+                                } else {
+                                  handleUpdateLeadStatus(l.id, newSt);
+                                }
+                              }}
                               className={`text-[10px] font-bold border rounded-lg px-2 py-1 bg-slate-900 focus:outline-none cursor-pointer ${getStatusBadge(l.status)}`}
                             >
                               <option value="New">New</option>
                               <option value="Contacted">Contacted</option>
                               <option value="Demo Scheduled">Demo Scheduled</option>
-                              <option value="Converted">Converted</option>
+                              <option value="Converted">Converted (Onboard)</option>
                               <option value="Lost">Lost</option>
                             </select>
                           </td>
                           <td className="p-4 text-right">
                             <div className="flex items-center justify-end gap-1.5">
+                              {l.status !== 'Converted' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenConvertLeadModal(l)}
+                                  className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-400 hover:text-white text-[11px] font-bold transition flex items-center gap-1 cursor-pointer"
+                                  title="Convert Lead into Client Company"
+                                >
+                                  <UserCheck className="w-3.5 h-3.5" />
+                                  <span>Onboard</span>
+                                </button>
+                              ) : (
+                                <span className="text-[10px] font-semibold text-emerald-400 px-2 py-0.5 rounded-full bg-emerald-950/40 border border-emerald-800/50">
+                                  Client Active
+                                </span>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => setSelectedLead(l)}
@@ -2022,13 +2081,11 @@ export const SuperAdmin = () => {
 
               <button
                 type="button"
-                onClick={() => {
-                  handleUpdateLeadStatus(selectedLead.id, 'Converted');
-                  setSelectedLead(null);
-                }}
-                className="px-4 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold hover:opacity-95 shadow-md shadow-sky-600/20"
+                onClick={() => handleOpenConvertLeadModal(selectedLead)}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-nirghos-gradient text-white text-xs font-bold hover:opacity-95 shadow-md shadow-sky-600/20 cursor-pointer"
               >
-                Mark as Converted
+                <UserCheck className="w-3.5 h-3.5" />
+                <span>Onboard as Client (Convert)</span>
               </button>
             </div>
           </div>
