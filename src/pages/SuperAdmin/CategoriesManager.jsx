@@ -574,6 +574,18 @@ export const CategoriesManager = ({
                     </div>
                   </div>
 
+                  <div>
+                    <label className={`${theme.form.label} block mb-1`}>Short Description *</label>
+                    <textarea
+                      rows={2}
+                      required
+                      placeholder="Short summary shown on category cards..."
+                      value={form.shortDesc}
+                      onChange={(e) => setForm({ ...form, shortDesc: e.target.value })}
+                      className={`w-full ${theme.form.inputBg} border ${theme.form.inputBorder} rounded-xl px-3 py-2 ${theme.form.inputText} ${theme.form.inputFocus}`}
+                    />
+                  </div>
+
                   {!showAdvanced && (
                     <button
                       type="button"
