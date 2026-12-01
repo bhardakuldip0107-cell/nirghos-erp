@@ -367,7 +367,7 @@ export const CategoriesManager = ({
           <p className="text-xs text-slate-500">Try clearing search or click &quot;Add Category&quot; to create one.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="max-h-[calc(100vh-260px)] overflow-y-auto pr-1.5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredList.map((cat) => (
             <div
               key={cat.slug}
