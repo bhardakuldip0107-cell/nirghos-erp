@@ -6,6 +6,7 @@ import { getStoredTickets, saveStoredTickets, addNewTicket } from '../../data/ti
 import { getStoredTenants, saveStoredTenants, mapIndustryToSlug } from '../../data/tenantsData';
 import { getStoredIndustries } from '../../data/industries';
 import CategoriesManager from './CategoriesManager';
+import SystemSettingsManager from './SystemSettingsManager';
 import { superAdminTheme as theme } from '../../superAdminTheme';
 import {
   LayoutDashboard,
@@ -2003,56 +2004,14 @@ export const SuperAdmin = () => {
           {/* TAB 7: SYSTEM SETTINGS                                          */}
           {/* =============================================================== */}
           {activeTab === 'settings' && (
-            <div className="max-w-3xl space-y-6">
-              
-              <div>
-                <h2 className="text-lg font-bold text-white">Platform System Settings</h2>
-                <p className="text-xs text-slate-400">Global configurations for notifications, email gateways and database backups</p>
-              </div>
-
-              <div className="p-6 rounded-2xl bg-slate-950 border border-slate-800/80 shadow-md space-y-5">
-                <h3 className="font-bold text-sm text-white border-b border-slate-800 pb-2">Email & Communication Gateways</h3>
-                
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <label className="text-slate-400 font-semibold block mb-1">System SMTP Host</label>
-                    <input 
-                      type="text" 
-                      readOnly 
-                      value="smtp.gmail.com (Port 587)" 
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-300 font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-slate-400 font-semibold block mb-1">Sender Email</label>
-                    <input 
-                      type="text" 
-                      readOnly 
-                      value="nirghoserp@gmail.com" 
-                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-300 font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-slate-800 space-y-3">
-                  <h4 className="font-bold text-sm text-white">Database & Multi-Tenant Backups</h4>
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs">
-                    <div>
-                      <p className="font-semibold text-white">Automated Daily Cloud Snapshot</p>
-                      <p className="text-[11px] text-slate-400">Last successful backup: Today at 03:00 AM (Size: 4.8 GB)</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => showNotification("Initiated live manual backup snapshot")}
-                      className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold transition text-xs"
-                    >
-                      Run Backup Now
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-            </div>
+            <SystemSettingsManager
+              showNotification={showNotification}
+              tenants={tenants}
+              leads={leads}
+              categories={categories}
+              tickets={tickets}
+              teamMembers={teamMembers}
+            />
           )}
 
         </div>
