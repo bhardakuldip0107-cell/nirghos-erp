@@ -1591,7 +1591,15 @@ export const SuperAdmin = () => {
                       
                       <div className="mt-4 pt-3 border-t border-slate-900 flex justify-between text-xs">
                         <span className="text-slate-500">Active Tenants:</span>
-                        <strong className="text-emerald-400 font-bold">{p.clients}</strong>
+                        <strong className="text-emerald-400 font-bold">
+                          {(() => {
+                            const planKey = (p.name || '').replace(/\s*plan\s*/i, '').trim().toLowerCase();
+                            const count = tenants.filter(
+                              (t) => t.status === 'Active' && (t.plan || '').toLowerCase().includes(planKey)
+                            ).length;
+                            return `${count} ${count === 1 ? 'Company' : 'Companies'}`;
+                          })()}
+                        </strong>
                       </div>
                     </div>
 
