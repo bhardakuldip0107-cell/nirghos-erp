@@ -12,9 +12,10 @@ import {
   Layers
 } from 'lucide-react';
 import { useDemo } from '../../context/DemoContext';
-import { industriesData } from '../../data/industries';
+import useIndustries from '../../hooks/useIndustries';
 
 export const Register = () => {
+  const { industries: industriesData } = useIndustries();
   const { registerUser, showToast } = useDemo();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -165,7 +166,7 @@ export const Register = () => {
                           : 'border-slate-200 focus:border-brand-500 focus:ring-brand-500/15 bg-slate-50/50 text-slate-400'
                     }`}
                   >
-                    <option value="">Select Industry Sector (25 Available)</option>
+                    <option value="">Select Industry Sector ({industriesData.length} Available)</option>
                     {industriesData.map((ind) => (
                       <option key={ind.slug} value={ind.slug} className="text-slate-900">
                         {ind.id}. {ind.name}

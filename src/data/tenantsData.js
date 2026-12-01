@@ -1,3 +1,5 @@
+import { getStoredIndustries } from './industries';
+
 // Central data store for registered tenants & client onboarding
 export const TENANTS_STORAGE_KEY = 'nirghos_registered_tenants';
 
@@ -120,7 +122,22 @@ export const initialTenants = [
 
 // Helper to map industry label to industry slug
 export const mapIndustryToSlug = (industryName = '') => {
-  const lower = industryName.toLowerCase();
+  const lower = industryName.toLowerCase().trim();
+  if (!lower) return 'manufacturing';
+
+  const stored = getStoredIndustries();
+  const exact = stored.find(
+    (ind) => ind.slug.toLowerCase() === lower || ind.name.toLowerCase() === lower
+  );
+  if (exact) return exact.slug;
+
+  const partial = stored.find(
+    (ind) =>
+      ind.name.toLowerCase().includes(lower) ||
+      lower.includes(ind.name.split('&')[0].trim().toLowerCase())
+  );
+  if (partial) return partial.slug;
+
   if (lower.includes('retail') || lower.includes('supermarket')) return 'retail';
   if (lower.includes('textile') || lower.includes('apparel')) return 'textile';
   if (lower.includes('ceramic') || lower.includes('construction')) return 'construction';

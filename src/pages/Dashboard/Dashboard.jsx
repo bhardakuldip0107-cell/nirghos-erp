@@ -44,10 +44,8 @@ import DashboardCard from '../../components/DashboardCard/DashboardCard';
 import DemoModal from '../../components/common/DemoModal';
 import DynamicIcon from '../../components/common/DynamicIcon';
 import { useDemo } from '../../context/DemoContext';
-import { 
-  getIndustryBySlug, 
-  industriesData 
-} from '../../data/industries';
+import { getIndustryBySlug } from '../../data/industries';
+import useIndustries from '../../hooks/useIndustries';
 import { 
   monthlySalesData, 
   industryKpis, 
@@ -125,6 +123,7 @@ const moduleColorPresets = [
 ];
 
 export const Dashboard = () => {
+  const { industries: industriesData } = useIndustries();
   const [searchParams, setSearchParams] = useSearchParams();
   const { 
     isAuthenticated,
@@ -2319,7 +2318,7 @@ export const Dashboard = () => {
 
             <div>
               <label className="block text-xs font-black text-navy-950 mb-1.5">
-                Active Industry Preset for This Session (All 25 Available)
+                Active Industry Preset for This Session (All {industriesData.length} Available)
               </label>
               <select
                 value={activeIndustrySlug}

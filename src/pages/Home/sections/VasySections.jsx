@@ -54,7 +54,8 @@ import {
   WifiOff
 } from 'lucide-react';
 import DynamicIcon from '../../../components/common/DynamicIcon';
-import { industriesData, industryCategories } from '../../../data/industries';
+import { industriesData } from '../../../data/industries';
+import useIndustries from '../../../hooks/useIndustries';
 
 /* ------------------------------------------------------------------------- */
 /* Shared building blocks                                                     */
@@ -281,11 +282,12 @@ const sectorImages = {
 };
 
 export const SectorsSection = () => {
-  const sectors = industryCategories.filter((c) => c !== 'All');
+  const { industries: liveIndustries, categories: liveCategories } = useIndustries();
+  const sectors = liveCategories.filter((c) => c !== 'All');
   const [activeSector, setActiveSector] = useState('Trade & Commerce');
   const [page, setPage] = useState(0);
 
-  const list = useMemo(() => industriesData.filter((i) => i.category === activeSector), [activeSector]);
+  const list = useMemo(() => liveIndustries.filter((i) => i.category === activeSector), [liveIndustries, activeSector]);
   const pages = Math.max(1, Math.ceil(list.length / SECTOR_PAGE_SIZE));
   const visible = list.slice(page * SECTOR_PAGE_SIZE, page * SECTOR_PAGE_SIZE + SECTOR_PAGE_SIZE);
   const featured = visible[0] || list[0];
@@ -528,6 +530,7 @@ const HubDiagram = ({ nodes }) => {
 };
 
 export const ErpForSection = () => {
+  const { industries: liveIndustries } = useIndustries();
   const [track, setTrack] = useState('manufacturers');
   const data = erpTracks[track];
 
@@ -621,7 +624,7 @@ export const ErpForSection = () => {
               <p className="font-mono text-[11px] tracking-[0.2em] text-slate-400 uppercase">Industries we serve</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {data.industries.map((slug) => {
-                  const ind = industriesData.find((i) => i.slug === slug);
+                  const ind = liveIndustries.find((i) => i.slug === slug);
                   if (!ind) return null;
                   return (
                     <Link

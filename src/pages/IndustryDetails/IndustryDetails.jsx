@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Layers } from 'lucide-react';
 import ProductTemplate from '../../components/ProductTemplate/ProductTemplate';
 import DemoModal from '../../components/common/DemoModal';
-import { getIndustryBySlug, getRelatedIndustries, industriesData } from '../../data/industries';
+import { getIndustryBySlug, getRelatedIndustries } from '../../data/industries';
+import useIndustries from '../../hooks/useIndustries';
 import { getIndustryLandingData } from '../../data/industryLandingData';
 import { industryImages } from '../../data/industryImages';
 
@@ -12,8 +13,9 @@ const problemIcons = ['AlertTriangle', 'Boxes', 'Calculator', 'BarChart3'];
 export const IndustryDetails = () => {
   const { slug } = useParams();
   const [isDemoOpen, setIsDemoOpen] = useState(false);
+  const { industries: industriesData } = useIndustries();
 
-  const industry = getIndustryBySlug(slug);
+  const industry = industriesData.find((i) => i.slug === slug) || getIndustryBySlug(slug);
   const landing = industry ? getIndustryLandingData(slug, industry) : null;
 
   useEffect(() => {
@@ -48,7 +50,7 @@ export const IndustryDetails = () => {
 
   const cfg = {
     badge: industry.category,
-    heroImage: industryImages[slug] || '/sectors/industrial-manufacturing.jpg',
+    heroImage: industry.image || industryImages[slug] || '/sectors/industrial-manufacturing.jpg',
     productName: `${shortName} ERP`,
     titleTop: industry.name,
     titleAccent: 'ERP Software',
@@ -78,7 +80,7 @@ export const IndustryDetails = () => {
     related: {
       title: 'Related industries we serve',
       subtitle: 'Explore Nirghos solutions for businesses similar to yours.',
-      items: relatedList.map((i) => ({ to: `/industries/${i.slug}`, name: i.name, desc: i.shortDesc, icon: i.icon, kicker: i.category, image: industryImages[i.slug] })),
+      items: relatedList.map((i) => ({ to: `/industries/${i.slug}`, name: i.name, desc: i.shortDesc, icon: i.icon, kicker: i.category, image: i.image || industryImages[i.slug] })),
       cta: { label: 'Browse All Industries', to: '/industries' }
     },
     testimonial: landing.testimonial,

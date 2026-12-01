@@ -3,7 +3,7 @@ import { Navigate, useParams } from 'react-router-dom';
 import ProductTemplate from '../../components/ProductTemplate/ProductTemplate';
 import DemoModal from '../../components/common/DemoModal';
 import { getProductBySlug } from '../../data/products';
-import { industriesData } from '../../data/industries';
+import useIndustries from '../../hooks/useIndustries';
 import { industryImages } from '../../data/industryImages';
 
 const productHeroImages = {
@@ -16,6 +16,7 @@ const productHeroImages = {
 };
 
 export const ProductDetails = () => {
+  const { industries: industriesData } = useIndustries();
   const { slug } = useParams();
   const [isDemoOpen, setIsDemoOpen] = useState(false);
   const product = getProductBySlug(slug);
@@ -55,7 +56,7 @@ export const ProductDetails = () => {
       items: product.industries
         .map((s) => industriesData.find((i) => i.slug === s))
         .filter(Boolean)
-        .map((i) => ({ to: `/industries/${i.slug}`, name: i.name, desc: i.shortDesc, icon: i.icon, kicker: i.category, image: industryImages[i.slug] })),
+        .map((i) => ({ to: `/industries/${i.slug}`, name: i.name, desc: i.shortDesc, icon: i.icon, kicker: i.category, image: i.image || industryImages[i.slug] })),
       cta: { label: 'Discover Your Business Segment', to: '/industries' }
     },
     faqs: product.faqs

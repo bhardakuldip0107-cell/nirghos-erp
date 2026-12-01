@@ -31,9 +31,10 @@ import {
   RotateCw
 } from 'lucide-react';
 import { useDemo } from '../../context/DemoContext';
-import { industriesData } from '../../data/industries';
+import useIndustries from '../../hooks/useIndustries';
 
 export const DemoModal = ({ isOpen, onClose, type = 'book-demo', defaultIndustry = '' }) => {
+  const { industries: industriesData } = useIndustries();
   const { showToast, addTransaction } = useDemo();
 
   // Booking Form State - matching user's requested form fields
@@ -218,16 +219,12 @@ export const DemoModal = ({ isOpen, onClose, type = 'book-demo', defaultIndustry
                     onChange={(e) => setBookingForm({ ...bookingForm, industry: e.target.value })}
                     className="w-full px-3 py-2.5 text-xs sm:text-sm rounded-lg border border-slate-300 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 bg-white text-slate-900 cursor-pointer"
                   >
+                    {industriesData.map((ind) => (
+                      <option key={ind.slug} value={ind.name}>
+                        {ind.name}
+                      </option>
+                    ))}
                     <option value="Apparels and Clothing">Apparels and Clothing</option>
-                    <option value="Gems & Jewellery">Gems & Jewellery</option>
-                    <option value="Footwear & Lifestyle">Footwear & Lifestyle</option>
-                    <option value="Retail & Supermarket">Retail & Supermarket</option>
-                    <option value="Manufacturing & Fabrication">Manufacturing & Fabrication</option>
-                    <option value="Wholesale & Trading">Wholesale & Trading</option>
-                    <option value="Food, Cafe & Restaurant">Food, Cafe & Restaurant</option>
-                    <option value="Healthcare & Pharma">Healthcare & Pharma</option>
-                    <option value="Automotive & Spare Parts">Automotive & Spare Parts</option>
-                    <option value="Services & Technology">Services & Technology</option>
                     <option value="Other Business">Other Business</option>
                   </select>
                 </div>

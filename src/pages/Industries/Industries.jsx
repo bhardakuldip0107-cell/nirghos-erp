@@ -10,7 +10,7 @@ import {
   ChevronRight,
   Layers
 } from 'lucide-react';
-import { industriesData, industryCategories } from '../../data/industries';
+import useIndustries from '../../hooks/useIndustries';
 import DynamicIcon from '../../components/common/DynamicIcon';
 import { useDemo } from '../../context/DemoContext';
 
@@ -43,6 +43,7 @@ const industryPreviewImages = {
 };
 
 export const Industries = () => {
+  const { industries: industriesData, categories: industryCategories } = useIndustries();
   const { isAuthenticated, profile } = useDemo();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -76,7 +77,7 @@ export const Industries = () => {
     }
 
     return list;
-  }, [selectedCategory, searchQuery, sortBy, isAuthenticated, profile?.slug]);
+  }, [industriesData, selectedCategory, searchQuery, sortBy, isAuthenticated, profile?.slug]);
 
   useEffect(() => {
     if (filteredIndustries.length > 0 && !filteredIndustries.some((i) => i.slug === activeSlug)) {
@@ -113,7 +114,7 @@ export const Industries = () => {
           {/* Sorting Dropdown & Counter */}
           <div className="flex items-center justify-between md:justify-end gap-3 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
             <span className="text-xs text-slate-500 font-semibold">
-              <strong>{filteredIndustries.length}</strong> of 25 Solutions
+              <strong>{filteredIndustries.length}</strong> of {industriesData.length} Solutions
             </span>
 
             <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
@@ -188,7 +189,7 @@ export const Industries = () => {
               <div className="relative aspect-[16/9] bg-slate-100 overflow-hidden">
                 <img
                   key={activeIndustry.slug}
-                  src={industryPreviewImages[activeIndustry.slug] || '/sectors/industrial-manufacturing.jpg'}
+                  src={activeIndustry.image || industryPreviewImages[activeIndustry.slug] || '/sectors/industrial-manufacturing.jpg'}
                   alt={activeIndustry.name}
                   className="w-full h-full object-cover animate-fadeIn"
                 />

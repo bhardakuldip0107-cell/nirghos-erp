@@ -15,12 +15,13 @@ import {
   ChevronDown
 } from 'lucide-react';
 import { useDemo } from '../../context/DemoContext';
-import { industriesData, getIndustryBySlug } from '../../data/industries';
+import useIndustries from '../../hooks/useIndustries';
 import DynamicIcon from '../common/DynamicIcon';
 
 export const Sidebar = ({ isMobileOpen, setIsMobileOpen, activeTab, setActiveTab }) => {
+  const { industries: industriesData } = useIndustries();
   const { isAuthenticated, profile, activeIndustrySlug, setActiveIndustrySlug, logoutUser } = useDemo();
-  const currentIndustry = getIndustryBySlug(activeIndustrySlug) || industriesData[0];
+  const currentIndustry = industriesData.find((i) => i.slug === activeIndustrySlug) || industriesData[0];
   const navigate = useNavigate();
 
   const menuItems = [
@@ -97,7 +98,7 @@ export const Sidebar = ({ isMobileOpen, setIsMobileOpen, activeTab, setActiveTab
             <span className={`text-[9px] px-1.5 py-0.5 rounded font-mono ${
               isAuthenticated ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/30' : 'bg-navy-800 text-slate-400'
             }`}>
-              {isAuthenticated ? 'Tenant Active' : '25 Ready'}
+              {isAuthenticated ? 'Tenant Active' : `${industriesData.length} Ready`}
             </span>
           </div>
 

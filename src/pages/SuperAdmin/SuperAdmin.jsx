@@ -4,6 +4,8 @@ import { getTeamMembers, saveTeamMembers } from '../../data/teamData';
 import { getStoredLeads, saveStoredLeads } from '../../data/leadsData';
 import { getStoredTickets, saveStoredTickets, addNewTicket } from '../../data/ticketsData';
 import { getStoredTenants, saveStoredTenants, mapIndustryToSlug } from '../../data/tenantsData';
+import { getStoredIndustries } from '../../data/industries';
+import CategoriesManager from './CategoriesManager';
 import { superAdminTheme as theme } from '../../superAdminTheme';
 import {
   LayoutDashboard,
@@ -42,7 +44,8 @@ import {
   FileText,
   BadgeAlert,
   ArrowLeft,
-  MessageSquare
+  MessageSquare,
+  Layers
 } from 'lucide-react';
 
 /* ------------------------------------------------------------------------- */
@@ -348,6 +351,7 @@ export const SuperAdmin = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [leads, setLeads] = useState(() => getStoredLeads(initialLeads));
   const [tenants, setTenants] = useState(() => getStoredTenants());
+  const [categories, setCategories] = useState(() => getStoredIndustries());
   const [subscriptions, setSubscriptions] = useState(initialSubscriptions);
   const [tickets, setTickets] = useState(() => getStoredTickets());
   const [selectedTicket, setSelectedTicket] = useState(null);
@@ -378,18 +382,26 @@ export const SuperAdmin = () => {
     const handleTenantsUpdated = () => {
       setTenants(getStoredTenants());
     };
+    const handleCategoriesUpdated = () => {
+      setCategories(getStoredIndustries());
+    };
     window.addEventListener('nirghos_leads_updated', handleLeadsUpdated);
     window.addEventListener('nirghos_tickets_updated', handleTicketsUpdated);
     window.addEventListener('nirghos_tenants_updated', handleTenantsUpdated);
-    window.addEventListener('storage', () => {
+    window.addEventListener('nirghos_industries_updated', handleCategoriesUpdated);
+    const handleStorageSync = () => {
       handleLeadsUpdated();
       handleTicketsUpdated();
       handleTenantsUpdated();
-    });
+      handleCategoriesUpdated();
+    };
+    window.addEventListener('storage', handleStorageSync);
     return () => {
       window.removeEventListener('nirghos_leads_updated', handleLeadsUpdated);
       window.removeEventListener('nirghos_tickets_updated', handleTicketsUpdated);
       window.removeEventListener('nirghos_tenants_updated', handleTenantsUpdated);
+      window.removeEventListener('nirghos_industries_updated', handleCategoriesUpdated);
+      window.removeEventListener('storage', handleStorageSync);
     };
   }, []);
 
@@ -705,16 +717,25 @@ export const SuperAdmin = () => {
 
   // Open Onboard/Convert Modal for Lead
   const handleOpenConvertLeadModal = (lead) => {
-    // Determine closest matching industry
-    let matchedIndustry = 'Retail & Supermarket';
+    // Determine closest matching industry from live categories list
     const indLower = (lead.industry || '').toLowerCase();
-    if (indLower.includes('textile') || indLower.includes('apparel')) matchedIndustry = 'Textiles & Apparel';
-    else if (indLower.includes('ceramic') || indLower.includes('tiles')) matchedIndustry = 'Ceramics & Tiles';
-    else if (indLower.includes('chemical') || indLower.includes('fertilizer')) matchedIndustry = 'Chemicals & Fertilizer';
-    else if (indLower.includes('automobile') || indLower.includes('auto')) matchedIndustry = 'Automobile & Auto Parts';
-    else if (indLower.includes('jewel') || indLower.includes('gold')) matchedIndustry = 'Jewellery & Gold';
-    else if (indLower.includes('trad') || indLower.includes('distribution')) matchedIndustry = 'Trading & Distribution';
-    else if (indLower.includes('retail') || indLower.includes('supermarket')) matchedIndustry = 'Retail & Supermarket';
+    const matchedCat = categories.find(
+      (c) =>
+        c.name.toLowerCase() === indLower ||
+        c.slug.toLowerCase() === indLower ||
+        (indLower && c.name.toLowerCase().includes(indLower)) ||
+        (indLower && indLower.includes(c.name.split('&')[0].trim().toLowerCase()))
+    );
+    let matchedIndustry = matchedCat ? matchedCat.name : (categories[0]?.name || 'Retail Shops & Supermarkets');
+    if (!matchedCat) {
+      if (indLower.includes('textile') || indLower.includes('apparel')) matchedIndustry = categories.find(c => c.slug === 'textile')?.name || 'Textiles & Apparel';
+      else if (indLower.includes('ceramic') || indLower.includes('tiles')) matchedIndustry = categories.find(c => c.slug === 'construction')?.name || 'Construction & Real Estate';
+      else if (indLower.includes('chemical') || indLower.includes('fertilizer')) matchedIndustry = categories.find(c => c.slug === 'chemical')?.name || 'Chemical Industries';
+      else if (indLower.includes('automobile') || indLower.includes('auto')) matchedIndustry = categories.find(c => c.slug === 'automobile')?.name || 'Automobile & Spare Parts';
+      else if (indLower.includes('jewel') || indLower.includes('gold')) matchedIndustry = categories.find(c => c.slug === 'jewellery')?.name || 'Jewellery & Luxury Goods';
+      else if (indLower.includes('trad') || indLower.includes('distribution')) matchedIndustry = categories.find(c => c.slug === 'trading')?.name || 'Trading & Wholesale';
+      else if (indLower.includes('retail') || indLower.includes('supermarket')) matchedIndustry = categories.find(c => c.slug === 'retail')?.name || 'Retail Shops & Supermarkets';
+    }
 
     const defaultLoginEmail = lead.email && !lead.email.includes('business.com') ? lead.email : `admin@${lead.company.toLowerCase().replace(/[^a-z0-9]/g, '') || 'client'}.com`;
 
@@ -1009,6 +1030,7 @@ export const SuperAdmin = () => {
             { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard, badge: null },
             { id: 'leads', label: 'Leads & Inquiries', icon: Users, badge: leads.filter(l => l.status === 'New').length },
             { id: 'tenants', label: 'Client Companies', icon: Building2, badge: tenants.length },
+            { id: 'categories', label: 'Business Categories', icon: Layers, badge: categories.length },
             { id: 'subscriptions', label: 'Billing & Plans', icon: CreditCard, badge: null },
             { id: 'tickets', label: 'Support Tickets', icon: LifeBuoy, badge: tickets.filter(t => t.status === 'Open').length },
             { id: 'staff', label: 'Staff & Team', icon: Users, badge: teamMembers.length },
@@ -1595,6 +1617,18 @@ export const SuperAdmin = () => {
           )}
 
           {/* =============================================================== */}
+          {/* TAB 3B: BUSINESS CATEGORIES & INDUSTRIES CRUD                   */}
+          {/* =============================================================== */}
+          {activeTab === 'categories' && (
+            <CategoriesManager
+              categories={categories}
+              setCategories={setCategories}
+              searchTerm={searchTerm}
+              showNotification={showNotification}
+            />
+          )}
+
+          {/* =============================================================== */}
           {/* TAB 4: SUBSCRIPTIONS & BILLING                                  */}
           {/* =============================================================== */}
           {activeTab === 'subscriptions' && (
@@ -2172,13 +2206,11 @@ export const SuperAdmin = () => {
                     onChange={(e) => setNewTenant({ ...newTenant, industry: e.target.value })}
                     className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500"
                   >
-                    <option value="Retail & Supermarket">Retail & Supermarket</option>
-                    <option value="Textiles & Apparel">Textiles & Apparel</option>
-                    <option value="Ceramics & Tiles">Ceramics & Tiles</option>
-                    <option value="Chemicals & Fertilizer">Chemicals & Fertilizer</option>
-                    <option value="Automobile & Auto Parts">Automobile & Auto Parts</option>
-                    <option value="Jewellery & Gold">Jewellery & Gold</option>
-                    <option value="Trading & Distribution">Trading & Distribution</option>
+                    {categories.map((cat) => (
+                      <option key={cat.slug} value={cat.name}>
+                        {cat.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>

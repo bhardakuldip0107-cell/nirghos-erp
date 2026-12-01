@@ -1,16 +1,17 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X, ArrowRight, Sparkles } from 'lucide-react';
-import { industriesData } from '../../data/industries';
+import useIndustries from '../../hooks/useIndustries';
 import DynamicIcon from '../common/DynamicIcon';
 import { useDemo } from '../../context/DemoContext';
 
 export const SearchBar = ({ 
-  placeholder = "Search 25 industries (e.g. Manufacturing, Hospital, Retail, Pharma)...",
+  placeholder = "Search industries (e.g. Manufacturing, Hospital, Retail, Pharma)...",
   onSearchChange,
   showDropdown = true,
   className = ""
 }) => {
+  const { industries: industriesData } = useIndustries();
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);

@@ -990,12 +990,59 @@ export const industriesData = [
   }
 ];
 
-// Helper functions for easy querying
+export const INDUSTRIES_STORAGE_KEY = 'nirghos_industries_categories';
+
+export const getStoredIndustries = () => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const saved = window.localStorage.getItem(INDUSTRIES_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    }
+  } catch (err) {
+    console.error('Failed to read industries from localStorage:', err);
+  }
+  return industriesData;
+};
+
+export const saveStoredIndustries = (list) => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(INDUSTRIES_STORAGE_KEY, JSON.stringify(list));
+      window.dispatchEvent(new Event('nirghos_industries_updated'));
+    }
+  } catch (err) {
+    console.error('Failed to save industries to localStorage:', err);
+  }
+};
+
+export const resetStoredIndustries = () => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.removeItem(INDUSTRIES_STORAGE_KEY);
+      window.dispatchEvent(new Event('nirghos_industries_updated'));
+    }
+  } catch (err) {
+    console.error('Failed to reset industries in localStorage:', err);
+  }
+  return industriesData;
+};
+
+export const getStoredIndustryCategories = (list = null) => {
+  const source = Array.isArray(list) ? list : getStoredIndustries();
+  const base = industryCategories.filter((c) => c !== 'All');
+  const dynamic = source.map((i) => i.category).filter(Boolean);
+  return ['All', ...Array.from(new Set([...base, ...dynamic]))];
+};
+
+// Helper functions for easy querying (reads dynamically from stored categories)
 export const getIndustryBySlug = (slug) => {
-  return industriesData.find((item) => item.slug === slug);
+  return getStoredIndustries().find((item) => item.slug === slug);
 };
 
 export const getRelatedIndustries = (slugs = []) => {
-  return industriesData.filter((item) => slugs.includes(item.slug));
+  return getStoredIndustries().filter((item) => slugs.includes(item.slug));
 };
 
