@@ -46,7 +46,8 @@ import {
   BadgeAlert,
   ArrowLeft,
   MessageSquare,
-  Layers
+  Layers,
+  Send
 } from 'lucide-react';
 
 /* ------------------------------------------------------------------------- */
@@ -2680,8 +2681,8 @@ export const SuperAdmin = () => {
               {/* Conversation Replies Thread */}
               <div className="space-y-2 pt-2">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Communication History</span>
-                {selectedTicket.replies && selectedTicket.replies.map((r, i) => {
-                  const isClient = r.sender.includes('(Client)');
+                {Array.isArray(selectedTicket.replies) && selectedTicket.replies.map((r, i) => {
+                  const isClient = (r.sender || '').includes('(Client)');
                   return (
                     <div
                       key={i}
