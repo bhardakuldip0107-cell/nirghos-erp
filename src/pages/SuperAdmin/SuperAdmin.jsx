@@ -1913,7 +1913,7 @@ export const SuperAdmin = () => {
               </div>
 
               {/* Team Cards Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="max-h-[calc(100vh-260px)] overflow-y-auto pr-1.5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {filteredTeamMembers.map((member, idx) => (
                   <div 
                     key={member.id || idx} 
