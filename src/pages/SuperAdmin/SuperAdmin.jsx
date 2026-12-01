@@ -690,6 +690,27 @@ export const SuperAdmin = () => {
     setTenants(updated);
     saveStoredTenants(updated);
 
+    // Log initial onboarding invoice into Billing & Plans
+    const planStr = created.plan || '';
+    let amt = '₹2,499';
+    if (planStr.includes('999')) amt = '₹999';
+    else if (planStr.includes('5,999')) amt = '₹5,999';
+    const today = new Date();
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const newInvoice = {
+      id: `INV-${today.getFullYear()}-${Math.floor(910 + Math.random() * 90)}`,
+      tenant: created.name,
+      plan: created.plan,
+      amount: amt,
+      paymentId: `onboard_${created.id}`,
+      method: 'Client Onboarding',
+      date: `${today.getDate()} ${months[today.getMonth()]} ${today.getFullYear()}`,
+      status: 'Successful'
+    };
+    const updatedSubs = [newInvoice, ...subscriptions];
+    setSubscriptions(updatedSubs);
+    localStorage.setItem(SUBSCRIPTIONS_STORAGE_KEY, JSON.stringify(updatedSubs));
+
     // If this onboarding originated from a lead, remove that lead from Leads list
     if (onboardingLeadId) {
       const remainingLeads = leads.filter(l => l.id !== onboardingLeadId);
