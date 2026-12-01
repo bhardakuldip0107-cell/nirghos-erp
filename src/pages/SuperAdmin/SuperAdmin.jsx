@@ -1960,9 +1960,11 @@ export const SuperAdmin = () => {
                       )}
 
                       {member.bio && (
-                        <p className="text-xs text-slate-400 leading-relaxed line-clamp-2 bg-slate-900/40 p-2.5 rounded-xl border border-slate-900">
-                          {member.bio}
-                        </p>
+                        <div className="bg-slate-900/40 p-2.5 rounded-xl border border-slate-900">
+                          <p className="text-xs text-slate-400 leading-relaxed line-clamp-2 break-words overflow-hidden">
+                            {member.bio}
+                          </p>
+                        </div>
                       )}
                     </div>
 

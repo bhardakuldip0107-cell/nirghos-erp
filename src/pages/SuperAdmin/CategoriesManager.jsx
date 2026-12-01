@@ -150,9 +150,9 @@ export const CategoriesManager = ({
   const handleSave = (e) => {
     e.preventDefault();
     const cleanName = form.name.trim();
-    const cleanSlug = slugify(form.slug || cleanName);
-    if (!cleanName || !cleanSlug) {
-      showNotification('Category name and slug are required.');
+    const cleanSlug = slugify(form.slug || cleanName) || `category-${Date.now()}`;
+    if (!cleanName) {
+      showNotification('Category name is required.');
       return;
     }
 
@@ -242,9 +242,10 @@ export const CategoriesManager = ({
         benefits: cleanBenefits,
         relatedSlugs: categories.slice(0, 4).map((c) => c.slug)
       };
-      const updated = [...categories, newCategory];
+      const updated = [newCategory, ...categories];
       setCategories(updated);
       saveStoredIndustries(updated);
+      setSectorFilter('All');
       showNotification(`New category "${cleanName}" added!`);
     }
 
