@@ -1520,7 +1520,7 @@ export const SuperAdmin = () => {
               </div>
 
               {/* Tenants Grid / Table */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="max-h-[calc(100vh-220px)] overflow-y-auto pr-1.5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {filteredTenants.map(t => (
                   <div key={t.id} className="p-5 rounded-2xl bg-gradient-to-b from-slate-900/90 to-slate-950 border border-slate-800/90 hover:border-sky-500/40 shadow-lg hover:shadow-sky-500/5 transition-all duration-200 flex flex-col justify-between space-y-4">
                     <div className="space-y-4">
