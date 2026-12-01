@@ -1028,7 +1028,7 @@ export const SuperAdmin = () => {
         <nav className="p-3 space-y-1 flex-1 overflow-y-auto">
           {[
             { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard, badge: null },
-            { id: 'leads', label: 'Leads & Inquiries', icon: Users, badge: leads.filter(l => l.status === 'New').length },
+            { id: 'leads', label: 'Inquiry', icon: Users, badge: leads.filter(l => l.status === 'New').length },
             { id: 'tenants', label: 'Client Companies', icon: Building2, badge: tenants.length },
             { id: 'categories', label: 'Business Categories', icon: Layers, badge: categories.length },
             { id: 'subscriptions', label: 'Billing & Plans', icon: CreditCard, badge: null },
