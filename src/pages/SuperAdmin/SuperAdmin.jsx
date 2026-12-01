@@ -166,58 +166,35 @@ const initialTenants = [
   }
 ];
 
-const initialSubscriptions = [
-  {
-    id: 'INV-2026-901',
-    tenant: 'Krishna Textiles Pvt Ltd',
-    plan: 'Enterprise (Annual)',
-    amount: '₹71,988',
-    paymentId: 'pay_RzP91827461',
-    method: 'Razorpay UPI',
-    date: '28 Nov 2026',
-    status: 'Successful'
-  },
-  {
-    id: 'INV-2026-900',
-    tenant: 'Maruti Superstores',
-    plan: 'Growth (Monthly)',
-    amount: '₹2,499',
-    paymentId: 'pay_RzP91811094',
-    method: 'NetBanking HDFC',
-    date: '25 Nov 2026',
-    status: 'Successful'
-  },
-  {
-    id: 'INV-2026-899',
-    tenant: 'Navkar Pharma Distrib.',
-    plan: 'Growth (Annual)',
-    amount: '₹29,988',
-    paymentId: 'pay_RzP91790422',
-    method: 'Corporate Credit Card',
-    date: '24 Nov 2026',
-    status: 'Successful'
-  },
-  {
-    id: 'INV-2026-898',
-    tenant: 'Morbi CeraTech Tiles',
-    plan: 'Enterprise (Monthly)',
-    amount: '₹5,999',
-    paymentId: 'pay_RzP91722819',
-    method: 'Razorpay UPI',
-    date: '20 Nov 2026',
-    status: 'Successful'
-  },
-  {
-    id: 'INV-2026-897',
-    tenant: 'Bhavani Steel & Hardware',
-    plan: 'Starter (Monthly)',
-    amount: '₹999',
-    paymentId: 'pay_RzP91650392',
-    method: 'UPI AutoPay (Failed)',
-    date: '15 Nov 2026',
-    status: 'Failed'
+const SUBSCRIPTIONS_STORAGE_KEY = 'nirghos_subscriptions_history';
+
+const getStoredSubscriptions = (tenantsList = []) => {
+  try {
+    const saved = localStorage.getItem(SUBSCRIPTIONS_STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (err) {
+    console.error('Failed to read subscriptions:', err);
   }
-];
+  return tenantsList.map((t, idx) => {
+    const planStr = t.plan || 'Growth (₹2,499/mo)';
+    let amt = '₹2,499';
+    if (planStr.includes('999')) amt = '₹999';
+    else if (planStr.includes('5,999')) amt = '₹5,999';
+    return {
+      id: `INV-2026-${900 - idx}`,
+      tenant: t.name,
+      plan: planStr,
+      amount: amt,
+      paymentId: `pay_live_${t.id}`,
+      method: 'Razorpay UPI',
+      date: t.joinedDate || '01 Dec 2026',
+      status: t.status === 'Active' ? 'Successful' : 'Failed'
+    };
+  });
+};
 
 const initialPlans = [
   { id: 'PLN-01', name: 'Starter Plan', price: '₹999 / mo', desc: '1-3 Users, Single Store POS, Barcode Printing', clients: '42 Companies' },
@@ -275,7 +252,7 @@ export const SuperAdmin = () => {
   const [leads, setLeads] = useState(() => getStoredLeads(initialLeads));
   const [tenants, setTenants] = useState(() => getStoredTenants());
   const [categories, setCategories] = useState(() => getStoredIndustries());
-  const [subscriptions, setSubscriptions] = useState(initialSubscriptions);
+  const [subscriptions, setSubscriptions] = useState(() => getStoredSubscriptions(getStoredTenants()));
   const [tickets, setTickets] = useState(() => getStoredTickets());
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [replyText, setReplyText] = useState('');
@@ -632,7 +609,9 @@ export const SuperAdmin = () => {
       date: `${today.getDate()} ${months[today.getMonth()]} 2026`,
       status: 'Successful'
     };
-    setSubscriptions([newInvoice, ...subscriptions]);
+    const updatedSubs = [newInvoice, ...subscriptions];
+    setSubscriptions(updatedSubs);
+    localStorage.setItem(SUBSCRIPTIONS_STORAGE_KEY, JSON.stringify(updatedSubs));
 
     setIsRenewModalOpen(false);
     showNotification(`Subscription renewed for "${renewingTenant.name}" until ${newRenewStr}!`);
@@ -849,24 +828,30 @@ export const SuperAdmin = () => {
         return acc + val;
       }, 0);
 
-    // Baseline enterprise contracted clients revenue (₹38.2L base + active tenants)
-    const baseMRR = 3800000;
-    const totalMRRNumber = baseMRR + tenantRevenueMonthly;
+    // Real MRR calculated directly from active tenants
+    const totalMRRNumber = tenantRevenueMonthly;
     const formattedMRR = '₹' + totalMRRNumber.toLocaleString('en-IN');
 
-    // 3. Leads count
+    // 3. Leads & Ticket Resolution Rate (100% dynamic)
     const totalLeadsCount = leads.length;
     const newLeadsCount = leads.filter(l => l.status === 'New').length;
+    const resolvedTicketsCount = tickets.filter(t => t.status === 'Resolved').length;
+    const resolutionRate = tickets.length > 0
+      ? `${Math.round((resolvedTicketsCount / tickets.length) * 100)}%`
+      : '100%';
+    const activeRatio = tenants.length > 0
+      ? `+${Math.round((activeTenantsCount / tenants.length) * 100)}% active`
+      : '0%';
 
     return {
       totalRevenue: formattedMRR,
-      revenueGrowth: '+24.6%',
+      revenueGrowth: activeRatio,
       activeTenants: activeTenantsCount,
       activeTenantsGrowth: `+${activeTenantsCount} active now`,
       totalLeads: totalLeadsCount,
       newLeadsToday: newLeadsCount,
       pendingTickets: tickets.filter(t => t.status !== 'Resolved').length,
-      ticketResolutionRate: '98.2%'
+      ticketResolutionRate: resolutionRate
     };
   }, [tenants, leads, tickets]);
 
