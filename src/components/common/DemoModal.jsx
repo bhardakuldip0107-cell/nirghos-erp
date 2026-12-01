@@ -92,11 +92,22 @@ export const DemoModal = ({ isOpen, onClose, type = 'book-demo', defaultIndustry
       additionalMessage: bookingForm.additionalMessage,
       source: 'Website Demo Form'
     });
-    setTimeout(() => {
-      showToast(`Demo booked! Our enterprise specialist will contact ${bookingForm.fullName} at ${bookingForm.contactNo}.`, 'success');
-      setSubmitted(false);
-      onClose();
-    }, 1600);
+    showToast(`Congratulations ${bookingForm.fullName}! Our team will connect with you shortly.`, 'success');
+  };
+
+  const handleCloseDemoSuccess = () => {
+    setSubmitted(false);
+    setBookingForm({
+      fullName: '',
+      industry: defaultIndustry || 'Apparels and Clothing',
+      businessName: '',
+      email: '',
+      contactNo: '',
+      state: '',
+      city: '',
+      additionalMessage: ''
+    });
+    onClose();
   };
 
   const handleTxnSubmit = (e) => {
@@ -178,16 +189,26 @@ export const DemoModal = ({ isOpen, onClose, type = 'book-demo', defaultIndustry
           </div>
 
           {submitted ? (
-            <div className="py-10 text-center space-y-4">
+            <div className="py-8 text-center space-y-5">
               <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto shadow-md">
-                <CheckCircle2 className="w-8 h-8" />
+                <CheckCircle2 className="w-9 h-9" />
               </div>
-              <div>
-                <h4 className="text-xl font-black text-slate-900">Demo Scheduled Successfully!</h4>
-                <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto mt-1">
-                  Thank you, <strong className="text-slate-900">{bookingForm.fullName}</strong>. Our ERP specialist will contact you on <strong className="text-slate-900">{bookingForm.contactNo}</strong>.
+              <div className="space-y-2">
+                <h4 className="text-2xl font-black text-slate-900">Congratulations! 🎉</h4>
+                <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
+                  Thank you, <strong className="text-slate-900">{bookingForm.fullName}</strong>. Your free ERP demo request has been received.
+                </p>
+                <p className="text-sm font-bold text-sky-600 pt-1">
+                  Our team will connect with you shortly on {bookingForm.contactNo}.
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={handleCloseDemoSuccess}
+                className="px-6 py-2.5 rounded-xl bg-nirghos-gradient text-white text-xs sm:text-sm font-bold shadow-md hover:opacity-95 transition cursor-pointer"
+              >
+                Done
+              </button>
             </div>
           ) : (
             <form onSubmit={handleBookingSubmit} className="space-y-4">
