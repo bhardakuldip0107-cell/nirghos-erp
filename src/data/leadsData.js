@@ -6,7 +6,7 @@ export const getStoredLeads = (fallbackLeads = []) => {
     const saved = localStorage.getItem(LEADS_STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch (err) {
     console.error('Failed to read leads from localStorage:', err);
