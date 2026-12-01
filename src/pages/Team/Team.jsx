@@ -199,7 +199,7 @@ export const Team = () => {
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-xs text-slate-600 leading-relaxed line-clamp-3 break-words overflow-hidden">
                   {member.bio}
                 </p>
               </div>
