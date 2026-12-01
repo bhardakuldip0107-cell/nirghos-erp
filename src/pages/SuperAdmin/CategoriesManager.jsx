@@ -78,6 +78,7 @@ export const CategoriesManager = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [modalSection, setModalSection] = useState('basic'); // 'basic' | 'modules' | 'features'
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [form, setForm] = useState(() => createDefaultFormState());
 
   const sectorGroups = useMemo(
@@ -103,6 +104,7 @@ export const CategoriesManager = ({
   const handleOpenAdd = () => {
     setEditingItem(null);
     setModalSection('basic');
+    setShowAdvanced(false);
     setForm(createDefaultFormState());
     setIsModalOpen(true);
   };
@@ -110,6 +112,7 @@ export const CategoriesManager = ({
   const handleOpenEdit = (cat) => {
     setEditingItem(cat);
     setModalSection('basic');
+    setShowAdvanced(false);
     setForm({
       name: cat.name || '',
       slug: cat.slug || '',
@@ -461,27 +464,38 @@ export const CategoriesManager = ({
               </button>
             </div>
 
-            {/* Modal Internal Section Tabs */}
-            <div className="flex gap-2 border-b border-slate-800 pb-2 text-xs">
-              {[
-                { id: 'basic', label: '1. Basic Info & Descriptions' },
-                { id: 'modules', label: `2. ERP Modules (${form.modules.length})` },
-                { id: 'features', label: '3. Features, Benefits & Stats' }
-              ].map((t) => (
+            {/* Modal Internal Section Tabs (only visible in Advanced mode) */}
+            {showAdvanced && (
+              <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2 text-xs">
+                <div className="flex gap-2">
+                  {[
+                    { id: 'basic', label: '1. Basic Info & Descriptions' },
+                    { id: 'modules', label: `2. ERP Modules (${form.modules.length})` },
+                    { id: 'features', label: '3. Features, Benefits & Stats' }
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setModalSection(t.id)}
+                      className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
+                        modalSection === t.id
+                          ? 'bg-sky-500/20 text-sky-400 border border-sky-400/30'
+                          : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
                 <button
-                  key={t.id}
                   type="button"
-                  onClick={() => setModalSection(t.id)}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
-                    modalSection === t.id
-                      ? 'bg-sky-500/20 text-sky-400 border border-sky-400/30'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-900'
-                  }`}
+                  onClick={() => { setShowAdvanced(false); setModalSection('basic'); }}
+                  className="text-[11px] text-slate-400 hover:text-white underline cursor-pointer shrink-0"
                 >
-                  {t.label}
+                  Simple View
                 </button>
-              ))}
-            </div>
+              </div>
+            )}
 
             <form onSubmit={handleSave} className="space-y-4 text-xs">
               {modalSection === 'basic' && (
@@ -560,50 +574,53 @@ export const CategoriesManager = ({
                     </div>
                   </div>
 
-                  <div>
-                    <label className={`${theme.form.label} block mb-1`}>Banner Image Path / URL (Optional)</label>
-                    <input
-                      type="text"
-                      placeholder="/sectors/industrial-manufacturing.jpg or https://..."
-                      value={form.image}
-                      onChange={(e) => setForm({ ...form, image: e.target.value })}
-                      className={`w-full ${theme.form.inputBg} border ${theme.form.inputBorder} rounded-xl px-3 py-2 ${theme.form.inputText} ${theme.form.inputFocus} font-mono`}
-                    />
-                  </div>
+                  {!showAdvanced && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAdvanced(true)}
+                      className="w-full py-2 px-3 rounded-xl bg-slate-900/70 hover:bg-slate-900 border border-dashed border-slate-700 text-sky-400 text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Advanced Options (Slug, Image, ERP Modules, Features & Stats)</span>
+                    </button>
+                  )}
 
-                  <div>
-                    <label className={`${theme.form.label} block mb-1`}>Tagline (1-Line Headline)</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Precision operations and temperature-logged warehousing."
-                      value={form.tagline}
-                      onChange={(e) => setForm({ ...form, tagline: e.target.value })}
-                      className={`w-full ${theme.form.inputBg} border ${theme.form.inputBorder} rounded-xl px-3 py-2 ${theme.form.inputText} ${theme.form.inputFocus}`}
-                    />
-                  </div>
+                  {showAdvanced && (
+                    <>
+                      <div>
+                        <label className={`${theme.form.label} block mb-1`}>Banner Image Path / URL (Optional)</label>
+                        <input
+                          type="text"
+                          placeholder="/sectors/industrial-manufacturing.jpg or https://..."
+                          value={form.image}
+                          onChange={(e) => setForm({ ...form, image: e.target.value })}
+                          className={`w-full ${theme.form.inputBg} border ${theme.form.inputBorder} rounded-xl px-3 py-2 ${theme.form.inputText} ${theme.form.inputFocus} font-mono`}
+                        />
+                      </div>
 
-                  <div>
-                    <label className={`${theme.form.label} block mb-1`}>Short Description *</label>
-                    <textarea
-                      rows={2}
-                      required
-                      placeholder="Short summary shown on category cards..."
-                      value={form.shortDesc}
-                      onChange={(e) => setForm({ ...form, shortDesc: e.target.value })}
-                      className={`w-full ${theme.form.inputBg} border ${theme.form.inputBorder} rounded-xl px-3 py-2 ${theme.form.inputText} ${theme.form.inputFocus}`}
-                    />
-                  </div>
+                      <div>
+                        <label className={`${theme.form.label} block mb-1`}>Tagline (1-Line Headline)</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Precision operations and temperature-logged warehousing."
+                          value={form.tagline}
+                          onChange={(e) => setForm({ ...form, tagline: e.target.value })}
+                          className={`w-full ${theme.form.inputBg} border ${theme.form.inputBorder} rounded-xl px-3 py-2 ${theme.form.inputText} ${theme.form.inputFocus}`}
+                        />
+                      </div>
 
-                  <div>
-                    <label className={`${theme.form.label} block mb-1`}>Full Description</label>
-                    <textarea
-                      rows={3}
-                      placeholder="Detailed overview shown on the industry solution page..."
-                      value={form.fullDesc}
-                      onChange={(e) => setForm({ ...form, fullDesc: e.target.value })}
-                      className={`w-full ${theme.form.inputBg} border ${theme.form.inputBorder} rounded-xl px-3 py-2 ${theme.form.inputText} ${theme.form.inputFocus}`}
-                    />
-                  </div>
+                      <div>
+                        <label className={`${theme.form.label} block mb-1`}>Full Description</label>
+                        <textarea
+                          rows={3}
+                          placeholder="Detailed overview shown on the industry solution page..."
+                          value={form.fullDesc}
+                          onChange={(e) => setForm({ ...form, fullDesc: e.target.value })}
+                          className={`w-full ${theme.form.inputBg} border ${theme.form.inputBorder} rounded-xl px-3 py-2 ${theme.form.inputText} ${theme.form.inputFocus}`}
+                        />
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 
