@@ -75,6 +75,8 @@ export const CategoriesManager = ({
   showNotification
 }) => {
   const [sectorFilter, setSectorFilter] = useState('All');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('default');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [modalSection, setModalSection] = useState('basic'); // 'basic' | 'modules' | 'features'
@@ -87,9 +89,10 @@ export const CategoriesManager = ({
   );
 
   const filteredList = useMemo(() => {
-    return categories.filter((cat) => {
+    const list = categories.filter((cat) => {
       const matchSector = sectorFilter === 'All' || cat.category === sectorFilter;
-      if (!searchTerm) return matchSector;
+      const matchCategory = categoryFilter === 'All' || cat.slug === categoryFilter;
+      if (!searchTerm) return matchSector && matchCategory;
       const q = searchTerm.toLowerCase();
       const matchQuery =
         cat.name?.toLowerCase().includes(q) ||
@@ -97,9 +100,16 @@ export const CategoriesManager = ({
         cat.category?.toLowerCase().includes(q) ||
         cat.shortDesc?.toLowerCase().includes(q) ||
         cat.modules?.some((m) => m.name?.toLowerCase().includes(q));
-      return matchSector && matchQuery;
+      return matchSector && matchCategory && matchQuery;
     });
-  }, [categories, sectorFilter, searchTerm]);
+    if (sortBy === 'name') {
+      return [...list].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    }
+    if (sortBy === 'modules') {
+      return [...list].sort((a, b) => (b.modules?.length || 0) - (a.modules?.length || 0));
+    }
+    return list;
+  }, [categories, sectorFilter, categoryFilter, sortBy, searchTerm]);
 
   const handleOpenAdd = () => {
     setEditingItem(null);
@@ -345,22 +355,55 @@ export const CategoriesManager = ({
         </div>
       </div>
 
-      {/* Sector Group Filter Pills */}
-      <div className="flex gap-2 overflow-x-auto pb-1 border-b border-slate-800">
-        {sectorGroups.map((group) => (
-          <button
-            key={group}
-            type="button"
-            onClick={() => setSectorFilter(group)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
-              sectorFilter === group
-                ? 'bg-sky-500/20 text-sky-400 border border-sky-400/30'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
-            }`}
+      {/* Sector Group Filter Pills + Category-wise Filter Dropdown */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-2 border-b border-slate-800">
+        <div className="flex gap-2 overflow-x-auto pb-1 lg:pb-0">
+          {sectorGroups.map((group) => {
+            const count =
+              group === 'All'
+                ? categories.length
+                : categories.filter((c) => c.category === group).length;
+            return (
+              <button
+                key={group}
+                type="button"
+                onClick={() => { setSectorFilter(group); setCategoryFilter('All'); }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                  sectorFilter === group
+                    ? 'bg-sky-500/20 text-sky-400 border border-sky-400/30'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                }`}
+              >
+                {group} ({count})
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0 text-xs">
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-slate-200 focus:outline-none focus:border-sky-500 cursor-pointer"
           >
-            {group}
-          </button>
-        ))}
+            <option value="All">All Categories ({categories.length})</option>
+            {categories.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-slate-200 focus:outline-none focus:border-sky-500 cursor-pointer"
+          >
+            <option value="default">Sort: Default (#)</option>
+            <option value="name">Sort: Name (A-Z)</option>
+            <option value="modules">Sort: Most Modules</option>
+          </select>
+        </div>
       </div>
 
       {/* Category Cards Grid */}
