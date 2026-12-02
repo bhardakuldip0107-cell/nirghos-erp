@@ -1265,7 +1265,7 @@ const exploreCols = [
     ]
   },
   {
-    title: 'GST & Billing',
+    title: 'Features',
     links: [
       ['GST Billing', '/products/accounting'],
       ['CGST & SGST', '/products/accounting'],
