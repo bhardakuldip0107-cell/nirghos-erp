@@ -249,6 +249,9 @@ const initialStaff = [
 export const SuperAdmin = () => {
   const [activeTab, setActiveTab] = useState('overview');
   const [searchTerm, setSearchTerm] = useState('');
+  const [tenantStatusFilter, setTenantStatusFilter] = useState('All');
+  const [tenantIndustryFilter, setTenantIndustryFilter] = useState('All');
+  const [tenantPlanFilter, setTenantPlanFilter] = useState('All');
   const [leads, setLeads] = useState(() => getStoredLeads(initialLeads));
   const [tenants, setTenants] = useState(() => getStoredTenants());
   const [categories, setCategories] = useState(() => getStoredIndustries());
@@ -888,15 +891,20 @@ export const SuperAdmin = () => {
   }, [leads, searchTerm]);
 
   const filteredTenants = useMemo(() => {
-    if (!searchTerm) return tenants;
-    const q = searchTerm.toLowerCase();
-    return tenants.filter(t => 
-      t.name.toLowerCase().includes(q) ||
-      t.owner.toLowerCase().includes(q) ||
-      t.subdomain.toLowerCase().includes(q) ||
-      t.industry.toLowerCase().includes(q)
-    );
-  }, [tenants, searchTerm]);
+    return tenants.filter(t => {
+      const matchStatus = tenantStatusFilter === 'All' || t.status === tenantStatusFilter;
+      const matchIndustry = tenantIndustryFilter === 'All' || t.industry === tenantIndustryFilter;
+      const matchPlan = tenantPlanFilter === 'All' || (t.plan || '').toLowerCase().includes(tenantPlanFilter.toLowerCase());
+      if (!searchTerm) return matchStatus && matchIndustry && matchPlan;
+      const q = searchTerm.toLowerCase();
+      const matchSearch =
+        t.name.toLowerCase().includes(q) ||
+        t.owner.toLowerCase().includes(q) ||
+        t.subdomain.toLowerCase().includes(q) ||
+        t.industry.toLowerCase().includes(q);
+      return matchStatus && matchIndustry && matchPlan && matchSearch;
+    });
+  }, [tenants, tenantStatusFilter, tenantIndustryFilter, tenantPlanFilter, searchTerm]);
 
   const filteredTeamMembers = useMemo(() => {
     return teamMembers.filter(m => {
@@ -1448,8 +1456,55 @@ export const SuperAdmin = () => {
                 </button>
               </div>
 
+              {/* Tenants Filter Bar */}
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-2 border-b border-slate-800">
+                <div className="flex gap-2 overflow-x-auto pb-1 lg:pb-0">
+                  {['All', 'Active', 'Suspended'].map(st => {
+                    const count = st === 'All' ? tenants.length : tenants.filter(t => t.status === st).length;
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setTenantStatusFilter(st)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                          tenantStatusFilter === st
+                            ? 'bg-sky-500/20 text-sky-400 border border-sky-400/30'
+                            : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                        }`}
+                      >
+                        {st} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <select
+                    value={tenantIndustryFilter}
+                    onChange={(e) => setTenantIndustryFilter(e.target.value)}
+                    className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-slate-200 focus:outline-none focus:border-sky-500 cursor-pointer"
+                  >
+                    <option value="All">All Industries</option>
+                    {Array.from(new Set(tenants.map(t => t.industry).filter(Boolean))).map(ind => (
+                      <option key={ind} value={ind}>{ind}</option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={tenantPlanFilter}
+                    onChange={(e) => setTenantPlanFilter(e.target.value)}
+                    className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-slate-200 focus:outline-none focus:border-sky-500 cursor-pointer"
+                  >
+                    <option value="All">All Plans</option>
+                    <option value="Starter">Starter Plan</option>
+                    <option value="Growth">Growth Plan</option>
+                    <option value="Enterprise">Enterprise Plan</option>
+                  </select>
+                </div>
+              </div>
+
               {/* Tenants Grid / Table */}
-              <div className="max-h-[calc(100vh-220px)] overflow-y-auto pr-1.5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="max-h-[calc(100vh-270px)] overflow-y-auto pr-1.5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {filteredTenants.map(t => (
                   <div key={t.id} className="p-5 rounded-2xl bg-gradient-to-b from-slate-900/90 to-slate-950 border border-slate-800/90 hover:border-sky-500/40 shadow-lg hover:shadow-sky-500/5 transition-all duration-200 flex flex-col justify-between space-y-4">
                     <div className="space-y-4">
