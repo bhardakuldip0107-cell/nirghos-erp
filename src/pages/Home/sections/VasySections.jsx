@@ -1256,22 +1256,21 @@ const exploreCols = [
     links: industriesData.slice(0, 6).map((i) => [i.name, `/industries/${i.slug}`])
   },
   {
-    title: 'Resources',
+    title: 'Platforms',
     links: [
-      ['Blogs', '/blogs'],
-      ['Events', '/events'],
-      ['Testimonials', '/testimonials'],
-      ['Pricing', '/pricing']
+      ['ERP Software', '/products/erp'],
+      ['HRMS & Payroll', '/dashboard?tab=workforce'],
+      ['Business Website', '/products/omnichannel'],
+      ['Mobile App', '/features']
     ]
   },
   {
-    title: 'Company',
+    title: 'GST & Billing',
     links: [
-      ['About Us', '/about'],
-      ['Our Team', '/team'],
-      ['Life at Nirghos', '/life'],
-      ['Careers', '/careers'],
-      ['Contact Us', '/contact']
+      ['GST Billing', '/products/accounting'],
+      ['CGST & SGST', '/products/accounting'],
+      ['Smart POS Billing', '/products/pos'],
+      ['E-Way Bill & E-Invoicing', '/products/accounting']
     ]
   }
 ];
